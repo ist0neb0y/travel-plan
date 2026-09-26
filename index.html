@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旅行规划管家 · M1</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; background: #f3f5f9; color: #1f2937; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  button { font-family: inherit; }
+
+  /* ===== 通用 ===== */
+  .btn { border: none; cursor: pointer; border-radius: 8px; font-size: 13px; padding: 8px 14px; transition: filter .15s, transform .05s; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: #2563eb; color: #fff; font-weight: 600; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-ghost { background: #eef2ff; color: #1d4ed8; border: 1px solid #c7d2fe; }
+  .btn-ghost:hover { background: #e0e7ff; }
+  .btn-text { background: none; color: #6b7280; border: none; cursor: pointer; font-size: 13px; padding: 6px 10px; }
+  .btn-text:hover { color: #1d4ed8; }
+  .screen { flex: 1; min-height: 0; display: none; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ===== 顶栏 ===== */
+  header { height: 56px; flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: linear-gradient(90deg, #1d4ed8, #3b82f6); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 20; }
+  header .brand { font-size: 17px; font-weight: 600; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
+  header .brand small { font-weight: 400; font-size: 12px; opacity: .8; }
+  header .actions { display: flex; gap: 8px; align-items: center; }
+  .btn-head { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+  .btn-head:hover { background: rgba(255,255,255,.3); }
+
+  /* ===== 欢迎页 ===== */
+  #screen-welcome { align-items: center; justify-content: center; background: radial-gradient(1200px 500px at 50% -10%, #dbeafe 0%, #f3f5f9 60%); }
+  .hero { width: 640px; max-width: 92vw; text-align: center; }
+  .hero h1 { font-size: 30px; font-weight: 700; color: #111827; margin-bottom: 6px; }
+  .hero .sub { color: #6b7280; font-size: 14px; margin-bottom: 26px; }
+  .ask-box { background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(37,99,235,.12); padding: 20px; text-align: left; }
+  .ask-input { display: flex; gap: 10px; }
+  .ask-input textarea { flex: 1; border: 1px solid #d1d5db; border-radius: 12px; padding: 14px 16px; font-size: 15px; font-family: inherit; resize: none; height: 88px; outline: none; line-height: 1.6; transition: border-color .15s; }
+  .ask-input textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+  .ask-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
+  .examples { display: flex; gap: 6px; flex-wrap: wrap; }
+  .example-chip { border: 1px dashed #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+  .example-chip:hover { background: #dbeafe; }
+  .btn-go { background: linear-gradient(90deg,#2563eb,#3b82f6); color: #fff; font-size: 15px; font-weight: 600; padding: 12px 26px; border-radius: 12px; border: none; cursor: pointer; white-space: nowrap; }
+  .btn-go:hover { filter: brightness(1.08); }
+  .feature-row { display: flex; gap: 12px; margin-top: 26px; justify-content: center; flex-wrap: wrap; }
+  .feature { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 18px; font-size: 13px; color: #374151; display: flex; align-items: center; gap: 8px; }
+  .feature b { font-size: 18px; }
+
+  /* ===== 对话页 ===== */
+  #screen-chat { align-items: center; overflow-y: auto; padding: 24px 16px 40px; }
+  .chat-wrap { width: 640px; max-width: 94vw; }
+  .step-dots { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: #6b7280; font-size: 13px; }
+  .step-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; }
+  .step-dots .dot.on { background: #2563eb; }
+  .step-dots .labels { margin-left: 6px; }
+  .ai-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); padding: 20px 22px; }
+  .ai-head { display: flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; margin-bottom: 10px; }
+  .ai-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#8b5cf6); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+  .ai-say { font-size: 14.5px; line-height: 1.8; color: #111827; margin-bottom: 14px; }
+  .ai-say b { color: #1d4ed8; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: #6b7280; }
+  .field input, .field select, .field textarea { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; background: #fff; outline: none; transition: border-color .15s; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+  .date-range { display: flex; align-items: center; gap: 8px; }
+  .date-range input { flex: 1; }
+  .day-count { font-size: 12px; color: #1d4ed8; white-space: nowrap; font-weight: 600; }
+  .city-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; user-select: none; }
+  .chip.active { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; font-weight: 600; }
+  .chip .ord { display: inline-block; min-width: 14px; font-weight: 700; }
+  .season-hint { font-size: 12px; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; display: none; }
+  .season-hint.show { display: block; }
+  .sel-list { display: flex; flex-direction: column; gap: 6px; }
+  .sel-item { display: flex; align-items: center; gap: 8px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .sel-item .no { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .sel-item .tag-main { font-size: 11px; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 4px; padding: 0 5px; }
+  .sel-item .tag-custom { font-size: 11px; color: #b45309; border: 1px solid #fde68a; background: #fffbeb; border-radius: 4px; padding: 0 5px; }
+  .sel-item .ops { margin-left: auto; display: flex; gap: 2px; }
+  .sel-item .ops button { border: none; background: none; cursor: pointer; color: #6b7280; font-size: 13px; padding: 2px 6px; border-radius: 4px; }
+  .sel-item .ops button:hover:not(:disabled) { background: #dbeafe; color: #1d4ed8; }
+  .sel-item .ops button:disabled { opacity: .3; cursor: default; }
+  .sel-empty { font-size: 12px; color: #9ca3af; padding: 6px 2px; }
+  .field-hint { font-size: 11px; color: #9ca3af; margin-top: 4px; line-height: 1.5; }
+  /* 行程时间轴（Step 1 可拖动天数分配） */
+  .tl-wrap { margin-top: 4px; }
+  .tl-bar { display: flex; align-items: stretch; height: 52px; }
+  .tl-cap { flex: 0 0 46px; background: #e5e7eb; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: #4b5563; line-height: 1.35; text-align: center; padding: 0 2px; overflow: hidden; }
+  .tl-cap small { font-size: 10px; color: #9ca3af; }
+  .tl-track { flex: 1; position: relative; margin: 0 5px; }
+  .tl-seg { position: absolute; top: 0; bottom: 0; border-radius: 8px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: left .08s, width .08s; }
+  .tl-seg .nm { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .tl-seg .dt { font-size: 10px; opacity: .85; white-space: nowrap; margin-top: 1px; }
+  .tl-handle { position: absolute; top: 7px; bottom: 7px; width: 14px; margin-left: -7px; cursor: ew-resize; background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; z-index: 3; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); touch-action: none; user-select: none; }
+  .tl-handle::before { content: ""; width: 4px; height: 16px; border-left: 2px dotted #94a3b8; border-right: 2px dotted #94a3b8; }
+  .tl-handle:hover, .tl-handle:focus-visible { border-color: #2563eb; outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
+  .tl-handle.total { background: #eff6ff; border-color: #93c5fd; }
+  .tl-tip { position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); background: #1f2937; color: #fff; font-size: 11.5px; padding: 4px 11px; border-radius: 999px; white-space: nowrap; z-index: 6; pointer-events: none; }
+  .tl-legs-row { display: flex; align-items: flex-start; margin-top: 5px; min-height: 15px; }
+  .tl-legs-spacer { flex: 0 0 46px; }
+  .tl-legs-track { flex: 1; position: relative; margin: 0 5px; height: 15px; }
+  .tl-leg { position: absolute; top: 0; transform: translateX(-50%); font-size: 10.5px; color: #475569; white-space: nowrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 0 7px; line-height: 15px; }
+  .tl-warn { font-size: 11.5px; color: #b45309; margin-top: 5px; }
+  .people-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .stepper { display: flex; align-items: center; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+  .stepper button { width: 34px; height: 36px; border: none; background: #f3f4f6; font-size: 16px; cursor: pointer; color: #374151; }
+  .stepper button:hover { background: #e5e7eb; }
+  .stepper .val { flex: 1; text-align: center; font-size: 14px; font-weight: 600; }
+  .budget-opts { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+  .budget-opt { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; font-size: 13px; background: #fff; }
+  .budget-opt small { display: block; color: #9ca3af; font-size: 11px; margin-top: 3px; }
+  .budget-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+  .pace-opts { display: flex; gap: 8px; }
+  .pace-opt { flex: 1; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; text-align: center; font-size: 13px; cursor: pointer; background: #fff; }
+  .pace-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+  .collapsible { margin-top: 10px; }
+  .collapsible summary { font-size: 12.5px; color: #6b7280; cursor: pointer; user-select: none; }
+  .collapsible textarea { width: 100%; margin-top: 6px; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; resize: vertical; min-height: 54px; outline: none; }
+  .chat-nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .chat-nav .spacer { flex: 1; }
+  .form-error { color: #dc2626; font-size: 12.5px; margin-top: 10px; display: none; }
+
+  /* ===== Loading ===== */
+  #screen-loading { align-items: center; justify-content: center; }
+  .loading-box { width: 460px; max-width: 92vw; text-align: center; }
+  .loading-box h2 { font-size: 20px; margin-bottom: 20px; }
+  .pulse { font-size: 30px; letter-spacing: 8px; color: #3b82f6; animation: pulse 1.2s ease-in-out infinite; margin-bottom: 18px; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+  .progress { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; margin-bottom: 8px; }
+  .progress > div { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg,#2563eb,#60a5fa); transition: width .5s ease; }
+  .progress-pct { font-size: 12px; color: #6b7280; margin-bottom: 22px; }
+  .load-steps { text-align: left; display: inline-block; min-width: 240px; }
+  .load-steps li { list-style: none; font-size: 14px; color: #9ca3af; padding: 5px 0; transition: color .3s; }
+  .load-steps li.done { color: #059669; }
+  .load-steps li.doing { color: #2563eb; font-weight: 600; }
+  .loading-tip { margin-top: 20px; font-size: 12px; color: #9ca3af; }
+
+  /* ===== 结果页 ===== */
+  #screen-result { flex-direction: column; }
+  .result-main { flex: 1; display: flex; min-height: 0; }
+  .timeline-pane { flex: 0 0 40%; max-width: 40%; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  /* 地图容器必须自建层叠上下文：腾讯地图 SDK 会在内部插入高 z-index 的
+     交互层与控件层，若这里不 isolate，它们会跑到弹窗/抽屉之上吃掉点击。 */
+  .map-pane { flex: 1; position: relative; min-width: 0; z-index: 0; isolation: isolate; }
+  #map { position: absolute; inset: 0; }
+  .map-fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #e5e7eb; color: #6b7280; font-size: 14px; text-align: center; padding: 30px; }
+  .city-tabs { position: absolute; top: 12px; left: 12px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70%; }
+  .city-tab { background: rgba(255,255,255,.95); border: 1px solid #d1d5db; color: #374151; border-radius: 999px; padding: 6px 14px; font-size: 12px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .city-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+  .budget-bar { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); padding: 12px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; }
+  .budget-bar:hover { box-shadow: 0 3px 12px rgba(0,0,0,.1); }
+  .budget-bar .total { font-size: 18px; font-weight: 700; color: #dc2626; }
+  .budget-bar .per { font-size: 12px; color: #6b7280; }
+  .budget-bar .more { margin-left: auto; font-size: 12px; color: #2563eb; }
+
+  .day-card { border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 12px; overflow: hidden; cursor: pointer; transition: box-shadow .15s, border-color .15s; background: #fff; }
+  .day-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.1); }
+  .day-card.active { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .day-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #fff; font-size: 13px; font-weight: 600; }
+  .day-head .date { font-weight: 400; opacity: .9; font-size: 12px; }
+  .day-head .weather { margin-left: auto; font-weight: 400; font-size: 12px; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 10px; }
+  .day-body { padding: 10px 12px; font-size: 12.5px; }
+  .rain-warn { background: #fffbeb; border: 1px solid #fde68a; color: #b45309; border-radius: 8px; padding: 6px 10px; font-size: 12px; margin-bottom: 8px; }
+  .slot { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0; position: relative; }
+  .slot:last-of-type { border-bottom: none; }
+  .slot-edit { position: absolute; right: 0; top: 6px; border: none; background: none; cursor: pointer; font-size: 13px; color: #9ca3af; padding: 2px 6px; border-radius: 6px; opacity: 0; transition: opacity .15s; }
+  .day-card:hover .slot-edit, .slot-edit:focus-visible { opacity: 1; }
+  .slot-edit:hover { background: #eff6ff; color: #2563eb; }
+  .slot-icon { flex: 0 0 22px; height: 22px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .slot-main { flex: 1; min-width: 0; }
+  .slot-name { font-weight: 600; color: #111827; }
+  .slot-name .num-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-size: 11px; margin-right: 4px; vertical-align: -3px; }
+  .slot-meta { color: #6b7280; margin-top: 2px; line-height: 1.6; }
+  .badge { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
+  .badge-elderly { background: #fef3c7; color: #b45309; }
+  .badge-child { background: #dcfce7; color: #15803d; }
+  .badge-type { background: #f3e8ff; color: #7c3aed; }
+  .meal-line, .hotel-line, .transport-line, .note-line { color: #4b5563; padding: 3px 0 3px 30px; line-height: 1.6; }
+  .note-line { color: #b45309; }
+
+  /* ===== 抽屉 ===== */
+  .drawer-mask { position: fixed; top: 56px; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9000; }
+  .drawer-mask.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 56px; right: 0; bottom: 0; width: 400px; max-width: 92vw; background: #fff; box-shadow: -6px 0 24px rgba(0,0,0,.18); transform: translateX(100%); transition: transform .28s ease; z-index: 9500; display: flex; flex-direction: column; }
+  .drawer.show { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; font-size: 15px; font-weight: 600; }
+  .drawer-head .btn-text { font-size: 20px; line-height: 1; padding: 2px 8px; }
+  .drawer-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 20px; }
+  .drawer-foot { padding: 14px 20px; border-top: 1px solid #f0f0f0; display: flex; gap: 8px; }
+  .drawer-foot .btn { flex: 1; }
+
+  .b-row { margin-bottom: 14px; }
+  .b-row .b-top { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; margin-bottom: 5px; }
+  .b-row .b-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .b-row .b-amt { flex: 0 0 auto; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .b-row .b-pct { flex: 0 0 42px; text-align: right; color: #6b7280; font-size: 12.5px; white-space: nowrap; }
+  .b-bar { height: 8px; border-radius: 999px; background: #f0f0f0; overflow: hidden; }
+  .b-bar > div { height: 100%; border-radius: 999px; }
+  .b-total { border-top: 1px dashed #e5e7eb; margin-top: 16px; padding-top: 14px; font-size: 14px; }
+  .b-total .big { font-size: 22px; font-weight: 700; color: #dc2626; }
+  .b-total .per { color: #6b7280; font-size: 12.5px; margin-top: 4px; }
+
+  .lug-group { margin-bottom: 16px; }
+  .lug-group h4 { font-size: 13px; color: #1d4ed8; margin-bottom: 8px; }
+  .lug-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lug-item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e5e7eb; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; user-select: none; background: #fff; }
+  .lug-item input { accent-color: #2563eb; }
+  .lug-item.checked { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+
+  /* ===== 帮助 ===== */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 9999; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #fff; border-radius: 14px; width: 560px; max-width: 92vw; max-height: 84vh; overflow-y: auto; padding: 24px 26px; }
+  .modal h3 { font-size: 16px; margin-bottom: 14px; }
+  .modal h4 { font-size: 13.5px; margin: 14px 0 6px; color: #1d4ed8; }
+  .modal p, .modal li { font-size: 13px; color: #4b5563; line-height: 1.8; }
+  .modal ul { padding-left: 18px; }
+  .modal .close-row { text-align: right; margin-top: 16px; }
+
+  .iw { font-size: 12.5px; line-height: 1.7; max-width: 240px; }
+  .iw b { font-size: 13.5px; }
+  .iw .badge { margin-top: 4px; }
+
+  /* Twemoji（html2canvas 截图时不渲染原生 emoji，需限制图片大小与文字同行；Twemoji 14 默认 class="emoji"）*/
+  img.emoji, img.twemoji { width: 1em !important; height: 1em !important; vertical-align: -.15em; margin: 0 .05em; }
+
+  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 10000; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .modal-head h3 { margin-bottom: 0; }
+  .modal-x { border: none; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: #9ca3af; padding: 4px 6px; border-radius: 6px; }
+  .modal-x:hover { background: #f3f4f6; color: #4b5563; }
+
+  /* ===== 交通方式弹窗 ===== */
+  .leg-hint { font-size: 12.5px; color: #6b7280; line-height: 1.7; margin-bottom: 12px; }
+  .leg-row { border: 1px solid #e5e7eb; border-radius: 10px; padding: 11px 13px; margin-bottom: 10px; }
+  .leg-row .leg-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-weight: 600; color: #111827; }
+  .leg-row .leg-km { font-weight: 400; color: #6b7280; font-size: 12px; }
+  .leg-opts { display: flex; gap: 8px; margin: 9px 0 7px; flex-wrap: wrap; }
+  .leg-opt { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; color: #374151; }
+  .leg-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+  .leg-state { font-size: 12.5px; color: #059669; }
+  .transport-line.clickable { cursor: pointer; border-radius: 6px; }
+  .transport-line.clickable:hover { background: #eff6ff; color: #1d4ed8; }
+  .leg-edit-tag { font-size: 11px; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+
+  @media (max-width: 900px) {
+    .result-main { flex-direction: column; }
+    .timeline-pane { flex: none; max-width: none; width: 100%; order: 2; }
+    .map-pane { flex: 0 0 42vh; order: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🚀 旅行规划管家 <small id="brandSub">M1 · 一句话规划</small></div>
+  <div class="actions" id="headActions">
+    <button class="btn btn-head" id="btnHelp">❓ 帮助</button>
+  </div>
+</header>
+
+<!-- ================= 1. 欢迎页 ================= -->
+<section class="screen active" id="screen-welcome">
+  <div class="hero">
+    <h1>事无巨细，规划你的下一次旅行</h1>
+    <div class="sub">一句话描述 → 智能提取 → 3 步微调 → 完整行程</div>
+    <div class="ask-box">
+      <div class="ask-input">
+        <textarea id="askInput" placeholder="🎤 一句话告诉我你的旅行…&#10;&#10;例如：“带爸妈去杭州看西湖，五一出发，4天”"></textarea>
+      </div>
+      <div class="ask-foot">
+        <div class="examples">
+          <span class="example-chip" data-t="北京5日，2大1小，爱吃美食">北京5日，2大1小，爱吃美食</span>
+          <span class="example-chip" data-t="带爸妈去成都，国庆出发，4天，舒适游">带爸妈去成都，国庆，4天，舒适游</span>
+          <span class="example-chip" data-t="3个大人去厦门和青岛，6天，经济一点">3个大人去厦门和青岛，6天，经济一点</span>
+        </div>
+        <button class="btn-go" id="btnStart">开始规划 →</button>
+      </div>
+    </div>
+    <div class="feature-row">
+      <div class="feature"><b>🧠</b> 智能提取关键信息</div>
+      <div class="feature"><b>🌤️</b> 天气自动联动</div>
+      <div class="feature"><b>👴</b> 老幼专属适配</div>
+      <div class="feature"><b>🗺️</b> 地图路线联动</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2. 对话页 ================= -->
+<section class="screen" id="screen-chat">
+  <div class="chat-wrap">
+    <div class="step-dots" id="stepDots"></div>
+    <div class="ai-card">
+      <div class="ai-head"><div class="ai-avatar">🤖</div><span>AI 助手</span><span id="aiTime"></span></div>
+      <div class="ai-say" id="aiSay"></div>
+      <div id="stepBody"></div>
+      <div class="form-error" id="chatError"></div>
+    </div>
+    <div class="chat-nav">
+      <button class="btn btn-ghost" id="btnPrev">← 上一步</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="btnNext">下一步 →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3. 生成中 ================= -->
+<section class="screen" id="screen-loading">
+  <div class="loading-box">
+    <h2>✨ 正在规划你的旅程</h2>
+    <div class="pulse">◉◉◉</div>
+    <div class="progress"><div id="progressFill"></div></div>
+    <div class="progress-pct" id="progressPct">0%</div>
+    <ul class="load-steps" id="loadSteps"></ul>
+    <div class="loading-tip">通常需要 15-30 秒（原型演示为加速版）</div>
+  </div>
+</section>
+
+<!-- ================= 4. 结果页 ================= -->
+<section class="screen" id="screen-result">
+  <div class="result-main">
+    <div class="timeline-pane">
+      <div class="budget-bar" id="budgetBar"></div>
+      <div id="timeline"></div>
+    </div>
+    <div class="map-pane">
+      <div id="map"></div>
+      <div class="city-tabs" id="cityTabs"></div>
+      <div class="map-fallback" id="mapFallback">地图加载失败：请确认在 WorkBuddy 环境中打开本页面（腾讯地图通过本地代理鉴权）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 预算抽屉 ===== -->
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="budgetDrawer">
+  <div class="drawer-head">💰 预算明细 <button class="btn-text" data-close>×</button></div>
+  <div class="drawer-body" id="budgetBody"></div>
+  <div class="drawer-foot"><button class="btn btn-ghost" id="btnExportBudget">⬇ 导出明细</button></div>
+</aside>
+
+<!-- ===== 行李抽屉 ===== -->
+<aside class="drawer" id="luggageDrawer">
+  <div class="drawer-head">🧳 行李清单 <button class="btn-text" data-close>×</button></div>
+  <div class="drawer-body" id="luggageBody"></div>
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" id="btnCheckAll">☑ 全选</button>
+    <button class="btn btn-primary" id="btnCopyLuggage">⬇ 复制清单</button>
+  </div>
+</aside>
+
+<!-- ===== 行程段编辑弹窗 ===== -->
+<div class="modal-mask" id="editModal">
+  <div class="modal">
+    <h3 id="editTitle">编辑行程段</h3>
+    <div class="form-grid">
+      <div class="field full"><label>从候选景点替换（可选，自动带入坐标与适配规则）</label>
+        <select id="e_pick"></select>
+      </div>
+      <div class="field full"><label>活动名称</label><input type="text" id="e_name"></div>
+      <div class="field"><label>时长（小时）</label><input type="number" id="e_dur" step="0.5" min="0.5" max="8"></div>
+      <div class="field"><label>类型</label>
+        <select id="e_type">
+          <option value="sight">景点</option>
+          <option value="leisure">休闲</option>
+          <option value="food">美食</option>
+          <option value="rest">休整</option>
+        </select>
+      </div>
+      <div class="field full"><label>备注</label><textarea id="e_notes" rows="2"></textarea></div>
+    </div>
+    <div class="form-error" id="editError"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="e_cancel">取消</button>
+      <button class="btn btn-primary" id="e_save">保存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- ===== 交通方式弹窗 ===== -->
+<div class="modal-mask" id="legModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🚄 交通方式</h3>
+      <button class="modal-x" type="button" data-close="legModal" aria-label="关闭">✕</button>
+    </div>
+    <p class="leg-hint">「自动」= 距离超过 1200km 默认航班、否则高铁。可逐段指定：不坐飞机的选「高铁」，赶时间或跨远距离的选「航班」。改动会同步地图轨迹、时间轴与行程文案。</p>
+    <div id="legList"></div>
+    <div class="btn-row"><button class="btn btn-ghost" type="button" data-close="legModal">关闭</button></div>
+  </div>
+</div>
+
+<!-- ===== 帮助 ===== -->
+<div class="modal-mask" id="helpModal">  <div class="modal">
+    <h3>使用说明</h3>
+    <h4>流程</h4>
+    <ul>
+      <li>① 欢迎页用一句话描述旅行（目的地/时间/人数/预算都能识别）；</li>
+      <li>② 3 步确认：时间+地点 → 人员 → 预算+偏好，AI 会先复述理解结果；</li>
+      <li>③ 生成后进入结果页：左侧时间轴、右侧地图，点击 Day 卡片地图自动聚焦；</li>
+      <li>④ 顶部一行预算总览，💼 打开预算抽屉、🧳 打开行李抽屉、📤 导出行程 Markdown。</li>
+      <li>⑤ 🚄 交通可逐段指定：顶栏「交通」按钮或点击地图上的车次标签 / 行程里的交通行，可对每段选「自动 / 只要高铁 / 只要航班」。</li>
+    </ul>
+    <h4>天气与雨天调整</h4>
+    <p>每天卡片顶部显示天气（原型为季节模拟数据）；遇雨天且主景点为户外时，自动替换为室内景点并提示「⚠️ 雨天已调整」。</p>
+    <h4>说明</h4>
+    <p>本原型无 AI 后端与推送：一句话解析、天气、预算均为内置规则引擎模拟；地图为腾讯地图 GL JS；数据保存在浏览器 localStorage。</p>
+    <div class="close-row"><button class="btn btn-ghost" id="btnCloseHelp">关闭</button></div>
+  </div>
+</div>
+
+<!-- 腾讯地图 GL JS：密钥代理模式 -->
+<script type="text/javascript">
+  window._TMapSecurityConfig = {
+    serviceHost: 'http://127.0.0.1:__WB_HTTP_PORT__/_TMapService/_wbt/__WB_TMAP_SECRET__',
+  };
+</script>
+<script src="https://map.qq.com/api/gljs?v=1.exp"></script>
+
+<!-- html2canvas（导出图片用）-->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- Twemoji（让 html2canvas 能截图彩色 emoji；html2canvas 不渲染系统 emoji）-->
+<script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js"></script>
+
+<!-- 城市景点数据库（独立文件，便于维护）-->
+<script src="data/cities.js"></script>
+
+<script>
+/* =====================================================================
+ * 读入城市数据库（由 data/cities.js 预先加载到 window.CITY_DB）
+ * =================================================================== */
+const CITY_DB = window.CITY_DB || {};
+
+const BAND_TEMP = {
+  north:   {1:[-8,2],2:[-5,5],3:[1,12],4:[9,20],5:[15,27],6:[20,31],7:[23,32],8:[22,31],9:[16,27],10:[8,19],11:[0,10],12:[-6,3]},
+  central: {1:[1,8],2:[3,10],3:[7,15],4:[13,21],5:[18,26],6:[22,29],7:[26,33],8:[26,33],9:[21,28],10:[15,23],11:[8,17],12:[2,10]},
+  south:   {1:[10,18],2:[11,19],3:[14,22],4:[19,26],5:[23,30],6:[26,32],7:[27,33],8:[27,33],9:[25,31],10:[21,28],11:[16,23],12:[11,19]},
+};
+const BAND_RAIN = {
+  north:   {6:.25,7:.4,8:.4},
+  central: {4:.3,5:.35,6:.5,7:.45,9:.3},
+  south:   {4:.35,5:.45,6:.45,7:.4,8:.45,9:.35},
+};
+
+/* ============ 常量 ============ */
+const ELDERLY_EXCLUDE = ["爬山", "台阶多", "高强度", "重辣", "酒吧", "长途徒步", "危险", "夜店"];
+const CHILD_EXCLUDE   = ["酒吧", "长途徒步", "危险", "夜店"];
+const DAY_COLORS = ["#e54d42", "#2563eb", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5"];
+const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
+const BUDGET_LEVELS = [
+  { id: "economy", name: "经济", rate: 700,  sub: "人均约¥700/天" },
+  { id: "standard", name: "标准", rate: 1300, sub: "人均约¥1300/天" },
+  { id: "comfort", name: "舒适", rate: 2200, sub: "人均约¥2200/天" },
+  { id: "luxury", name: "豪华", rate: 3800, sub: "人均约¥3800/天" },
+];
+const SLOT_DEF = [["morning","上午","🌅"],["afternoon","下午","☀️"],["evening","晚上","🌙"]];
+const TYPE_LABEL = { sight: "景点", food: "美食", rest: "休整", leisure: "休闲" };
+const LS_KEY = "travel-m1-state";
+
+/* ============ 全局状态 ============ */
+const S = {
+  screen: "welcome",       // welcome | chat | loading | result
+  step: 1,                 // chat step 1..3
+  form: null,
+  plan: null,
+  playCityOrder: [],
+  cityDays: {},            // 时间轴：城市 → 停留天数
+  cityDaysTouched: false,  // 用户是否手动拖过时间轴（未拖=均分，拖过=保持手动分配）
+  luggageChecked: {},
+};
+let map = null, markerLayer = null, polylineLayer = null, legLabelLayer = null, infoWindow = null;
+
+/* =====================================================================
+ * 状态机
+ * =================================================================== */
+const HEADER_BTNS = {
+  welcome: `<button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
+  chat:    `<button class="btn btn-head" id="btnSkip">跳过AI ⏩</button>
+            <button class="btn btn-head" id="btnRestart">↺ 重置</button>
+            <button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
+  loading: `<button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
+  result:  `<button class="btn btn-head" id="btnShare">📤 分享</button>
+            <button class="btn btn-head" id="btnExportImg">📸 导出图片</button>
+            <button class="btn btn-head" id="btnTransport">🚄 交通</button>
+            <button class="btn btn-head" id="btnBudget">💼 预算</button>
+            <button class="btn btn-head" id="btnLuggage">🧳 行李</button>
+            <button class="btn btn-head" id="btnRestart">↺ 重新规划</button>`,
+};
+
+function go(screen) {
+  S.screen = screen;
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  document.getElementById("screen-" + screen).classList.add("active");
+  document.getElementById("headActions").innerHTML = HEADER_BTNS[screen];
+  bindHeader();
+  document.getElementById("brandSub").textContent =
+    screen === "result" && S.plan
+      ? `✅ ${S.plan.form.originCity}→${S.plan.cities.join("、")} ${S.plan.form.days}天${S.plan.form.days - 1}晚`
+      : "M1 · 一句话规划";
+}
+
+function bindHeader() {
+  const $ = id => document.getElementById(id);
+  const h = $("btnHelp"); if (h) h.onclick = () => $("helpModal").classList.add("show");
+  const r = $("btnRestart"); if (r) r.onclick = restart;
+  const sk = $("btnSkip"); if (sk) sk.onclick = () => { S.step = 3; renderChat(); };
+  const sh = $("btnShare"); if (sh) sh.onclick = sharePlan;
+  const b = $("btnBudget"); if (b) b.onclick = () => openDrawer("budget");
+  const l = $("btnLuggage"); if (l) l.onclick = () => openDrawer("luggage");
+  const t = $("btnTransport"); if (t) t.onclick = openLegModal;
+  const ex = $("btnExportImg"); if (ex) ex.onclick = exportPlanAsImage;
+}
+
+function restart() {
+  S.step = 1; S.plan = null; S.playCityOrder = [];
+  S.cityDays = {}; S.cityDaysTouched = false;
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  go("welcome");
+}
+
+/* =====================================================================
+ * 一句话解析（规则引擎模拟 AI 提取）
+ * =================================================================== */
+function parseSentence(text) {
+  const r = { cities: [], origin: null, startDate: null, endDate: null, days: null,
+              adults: null, elderly: null, children: null, budget: null, notes: [] };
+  if (!text.trim()) return r;
+
+  // 城市
+  Object.keys(CITY_DB).forEach(c => { if (text.includes(c)) r.cities.push(c); });
+  // 出发地：仅识别“从X出发”或“X去/到/→Y”，且 X 须为已收录城市，避免把“带爸妈去…”误判为出发地
+  let m = text.match(/从\s*([一-龥]{2,5}?)\s*出发/);
+  if (m) r.origin = m[1];
+  if (!r.origin) {
+    m = text.match(/([一-龥]{2,4}?)(?:出发)?\s*[→到去]\s*[一-龥]{2,4}/);
+    if (m && CITY_DB[m[1]]) { r.origin = m[1]; r.cities = r.cities.filter(c => c !== m[1]); }
+  }
+  if (r.origin) r.cities = r.cities.filter(c => c !== r.origin);
+
+  // 节假日关键词
+  const now = new Date();
+  const year = now.getFullYear();
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let base = null;
+  if (/五一|劳动节/.test(text)) base = new Date(year, 4, 1);
+  else if (/十一|国庆/.test(text)) base = new Date(year, 9, 1);
+  else if (/清明/.test(text)) base = new Date(year, 3, 4);
+  else if (/端午/.test(text)) base = new Date(year, 5, 19);
+  else if (/中秋/.test(text)) base = new Date(year, 8, 25);
+  if (base && base < now) base = new Date(year + 1, base.getMonth(), base.getDate());
+
+  // 日期范围：5月1-8日 / 5月1日到5月8日
+  m = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?\s*[-~—到至]+\s*(?:(\d{1,2})\s*月)?(\d{1,2})\s*[日号]?/);
+  if (m) {
+    let y = year;
+    let s = new Date(y, +m[1] - 1, +m[2]);
+    let e = new Date(y, (m[3] ? +m[3] : +m[1]) - 1, +m[4]);
+    if (s < now) { s = new Date(y + 1, +m[1] - 1, +m[2]); e = new Date(y + 1, (m[3] ? +m[3] : +m[1]) - 1, +m[4]); }
+    r.startDate = fmt(s); r.endDate = fmt(e);
+  }
+  // 单个日期：5月1日（作为出发日）
+  if (!r.startDate) {
+    m = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/);
+    if (m) {
+      let s = new Date(year, +m[1] - 1, +m[2]);
+      if (s < now) s = new Date(year + 1, +m[1] - 1, +m[2]);
+      r.startDate = fmt(s);
+    }
+  }
+  // 天数：N天 / N日游 / N日（排除“X月N日”中的日期）
+  m = text.match(/(\d{1,2})\s*天(?:\s*\d{1,2}\s*晚)?/) || text.match(/(\d{1,2})\s*日游/)
+    || text.match(/(?<![月\d-])(\d{1,2})\s*日(?![期号\d])/);
+  if (m) r.days = Math.min(10, +m[1]);
+  if (!r.startDate) {
+    const s = base || new Date(now.getTime() + 7 * 86400000);
+    r.startDate = fmt(s);
+  }
+  if (!r.endDate) {
+    const days = r.days || 3;
+    r.endDate = fmt(new Date(new Date(r.startDate).getTime() + (days - 1) * 86400000));
+  }
+  r.days = Math.round((new Date(r.endDate) - new Date(r.startDate)) / 86400000) + 1;
+
+  // 人数
+  m = text.match(/(\d+)\s*大/); if (m) r.adults = +m[1];
+  m = text.match(/(\d+)\s*(?:小|孩|儿童)/); if (m) r.children = +m[1];
+  m = text.match(/(\d+)\s*(?:位?老人|老)/); if (m) r.elderly = +m[1];
+  if (/爸妈|父母|双亲/.test(text) && r.elderly === null) r.elderly = 2;
+  if (/带孩子|带娃|亲子/.test(text) && r.children === null) r.children = 1;
+  if (/一家三口/.test(text)) { r.adults = 2; r.children = 1; }
+  if (/一家四口/.test(text)) { r.adults = 2; r.children = 2; }
+  m = text.match(/(\d+)\s*个?大人/); if (m && r.adults === null) r.adults = +m[1];
+
+  // 预算
+  if (/经济|穷游|省钱/.test(text)) r.budget = "economy";
+  else if (/豪华|奢侈|高端/.test(text)) r.budget = "luxury";
+  else if (/舒适/.test(text)) r.budget = "comfort";
+  else if (/标准/.test(text)) r.budget = "standard";
+
+  // 交通偏好
+  if (/不(?:想|愿|要)?(?:坐|乘)飞机|不坐飞机|怕坐飞机|拒乘飞机/.test(text)) r.transportPref = "noflight";
+  else if (/尽量高铁|高铁优先|坐高铁|高铁出行/.test(text)) r.transportPref = "preferTrain";
+  else if (/赶时间|直飞|尽量飞机|坐飞机|航班优先/.test(text)) r.transportPref = "preferFlight";
+
+  // 备注关键词
+  ["美食", "博物馆", "不吃辣", "无障碍", "拍照", "徒步", "购物"].forEach(k => { if (text.includes(k)) r.notes.push(k); });
+  return r;
+}
+
+/* =====================================================================
+ * 对话页渲染（3 步）
+ * =================================================================== */
+const STEP_TITLES = ["时间 + 地点", "人员", "预算 + 偏好"];
+
+function renderChat() {
+  const dots = document.getElementById("stepDots");
+  dots.innerHTML = [1, 2, 3].map(i => `<span class="dot ${i <= S.step ? "on" : ""}"></span>`).join("") +
+    `<span class="labels">${S.step}/3 　${STEP_TITLES.join(" → ")}</span>`;
+  document.getElementById("aiTime").textContent = new Date().toTimeString().slice(0, 5);
+  document.getElementById("chatError").style.display = "none";
+  document.getElementById("btnPrev").style.visibility = S.step === 1 ? "hidden" : "visible";
+  document.getElementById("btnNext").textContent = S.step === 3 ? "✨ 生成行程" : "下一步 →";
+
+  const f = S.form;
+  const say = document.getElementById("aiSay");
+  const body = document.getElementById("stepBody");
+
+  if (S.step === 1) {
+    const cityTxt = S.playCityOrder.length ? `【${[f.destCity, ...S.playCityOrder].join("】、【")}】` : "（未识别到目的地，请选择）";
+    say.innerHTML = `我理解你想去 ${cityTxt}，${f.startDate} 至 ${f.endDate}，共 <b>${f.days} 天</b>。请确认时间地点：`;
+    body.innerHTML = `
+      <div class="form-grid">
+        <div class="field"><label>出发地</label><input type="text" id="c_origin" value="${f.originCity}"></div>
+        <div class="field"><label>日期范围</label>
+          <div class="date-range">
+            <input type="date" id="c_start" value="${f.startDate}"> →
+            <input type="date" id="c_end" value="${f.endDate}">
+            <span class="day-count" id="c_days">${f.days} 天</span>
+          </div>
+        </div>
+        <div class="field full"><label>已选目的地（序号 = 先后到达顺序，第 1 站为主目的地）</label>
+          <div class="sel-list" id="c_selected"></div>
+        </div>
+        <div class="field full"><label>行程时间轴（拖动段间手柄 = 两城天数此消彼长；拖动右端 = 调整总时长）</label>
+          <div class="tl-wrap" id="c_timeline"></div>
+        </div>
+        <div class="field full"><label>候选城市（单击加入 / 再点取消）</label><div class="city-picker" id="c_cities"></div></div>
+        <div class="field full"><label>目的地不在候选中？手动添加</label>
+          <div class="date-range">
+            <input type="text" id="c_custom" placeholder="如：洛阳、桂林、乌鲁木齐…">
+            <button class="btn btn-ghost" id="c_addCustom" style="white-space:nowrap">＋ 添加</button>
+          </div>
+          <div class="field-hint">自定义城市暂无景点库：将生成占位行程（可自行替换景点），且不在地图上标注</div>
+        </div>
+        <div class="field"><label>返程回到</label>
+          <select id="c_return">
+            <option value="origin">返回出发地（默认）</option>
+            <option value="local">最后城市解散（不返回）</option>
+          </select>
+        </div>
+        <div class="field full"><div class="season-hint" id="c_season"></div></div>
+        <div class="field full">
+          <details class="collapsible"><summary>✏️ 补充或修改（可选）</summary>
+          <textarea id="c_extra" placeholder="如：想顺路去周边城市、航班中午才到……"></textarea></details>
+        </div>
+      </div>`;
+    renderSelectedCities();
+    renderCityChips();
+    renderAxis();
+    document.getElementById("c_return").value = f.returnMode || "origin";
+    document.getElementById("c_return").onchange = () => renderAxis();
+    document.getElementById("c_origin").oninput = () => renderAxis();
+    document.getElementById("c_addCustom").onclick = () => {
+      const inp = document.getElementById("c_custom");
+      const name = inp.value.trim();
+      if (!/^[一-龥A-Za-z·]{2,10}$/.test(name)) { inp.value = ""; inp.placeholder = "请输入 2-10 字城市名"; return; }
+      const l = cityList();
+      if (!l.includes(name)) { l.push(name); syncCities(l); }
+      inp.value = ""; inp.placeholder = "如：洛阳、桂林、乌鲁木齐…";
+    };
+    const upd = () => {
+      const s = document.getElementById("c_start").value, e = document.getElementById("c_end").value;
+      if (s && e && e >= s) document.getElementById("c_days").textContent =
+        (Math.round((new Date(e) - new Date(s)) / 86400000) + 1) + " 天";
+      updateSeasonHint();
+      renderAxis();
+    };
+    document.getElementById("c_start").onchange = upd;
+    document.getElementById("c_end").onchange = upd;
+    updateSeasonHint();
+  }
+
+  if (S.step === 2) {
+    const parts = [];
+    if (f.adults) parts.push(`成人 ${f.adults}`);
+    if (f.elderly) parts.push(`老人 ${f.elderly}`);
+    if (f.children) parts.push(`儿童 ${f.children}`);
+    say.innerHTML = parts.length
+      ? `人员我理解为：<b>${parts.join("、")}</b>。${f.elderly ? "有老人同行，我会自动放慢节奏、跳过爬山类项目。" : ""}${f.children ? "有儿童同行，每天最多安排 2 个景点。" : ""}请确认：`
+      : "这次出行都有谁？人数会直接影响行程节奏与住宿推荐：";
+    body.innerHTML = `
+      <div class="people-row">
+        ${[["adults","成人（18-59岁）"],["elderly","老人（60+岁）"],["children","儿童（<12岁）"]].map(([k, label]) => `
+        <div class="field"><label>${label}</label>
+          <div class="stepper">
+            <button data-k="${k}" data-d="-1">−</button>
+            <span class="val" id="pv_${k}">${f[k]}</span>
+            <button data-k="${k}" data-d="1">＋</button>
+          </div>
+        </div>`).join("")}
+      </div>
+      <div class="field full" style="margin-top:10px">
+        <details class="collapsible"><summary>✏️ 补充（关系/体力/特殊需求，可选）</summary>
+        <textarea id="c_people_extra" placeholder="如：老人膝盖不好、孩子午睡习惯……"></textarea></details>
+      </div>`;
+    body.querySelectorAll(".stepper button").forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      f[k] = Math.max(0, Math.min(20, f[k] + (+b.dataset.d)));
+      document.getElementById("pv_" + k).textContent = f[k];
+    });
+  }
+
+  if (S.step === 3) {
+    const lvl = BUDGET_LEVELS.find(b => b.id === f.budget);
+    say.innerHTML = `最后一步：预算我理解为<b>${lvl ? lvl.name : "标准"}</b>档${f.notes ? `，并记下了你的偏好（${f.notes}）` : ""}。确认后我就开始生成完整行程：`;
+    body.innerHTML = `
+      <div class="field full"><label>预算档位</label>
+        <div class="budget-opts">
+          ${BUDGET_LEVELS.map(b => `<div class="budget-opt ${b.id === f.budget ? "active" : ""}" data-id="${b.id}">${b.name}<small>${b.sub}</small></div>`).join("")}
+        </div>
+      </div>
+      <div class="field full" style="margin-top:10px"><label>节奏偏好</label>
+        <div class="pace-opts">
+          ${[["relaxed","🐢 宽松"],["balanced","⚖️ 适中"],["tight","🏃 紧凑"]].map(([id, t]) =>
+            `<div class="pace-opt ${id === (f.pace || "balanced") ? "active" : ""}" data-id="${id}">${t}</div>`).join("")}
+        </div>
+      </div>
+      <div class="field full" style="margin-top:10px"><label>交通偏好（生成后还可在结果页逐段单独指定）</label>
+        <div class="pace-opts">
+          ${[["auto","自动（超1200km 飞机）"],["preferTrain","尽量高铁"],["preferFlight","尽量航班"],["noflight","不乘飞机"]].map(([id, t]) =>
+            `<div class="pace-opt ${id === (f.transportPref || "auto") ? "active" : ""}" data-tp="${id}">${t}</div>`).join("")}
+        </div>
+      </div>
+      <div class="field full" style="margin-top:10px">
+        <details class="collapsible" ${f.notes ? "open" : ""}><summary>✏️ 补充（饮食禁忌/偏好，可选）</summary>
+        <textarea id="c_notes">${f.notes || ""}</textarea></details>
+      </div>`;
+    body.querySelectorAll(".budget-opt").forEach(el => el.onclick = () => {
+      f.budget = el.dataset.id;
+      body.querySelectorAll(".budget-opt").forEach(x => x.classList.toggle("active", x === el));
+    });
+    body.querySelectorAll(".pace-opt[data-id]").forEach(el => el.onclick = () => {
+      f.pace = el.dataset.id;
+      body.querySelectorAll(".pace-opt[data-id]").forEach(x => x.classList.toggle("active", x === el));
+    });
+    body.querySelectorAll(".pace-opt[data-tp]").forEach(el => el.onclick = () => {
+      f.transportPref = el.dataset.tp;
+      body.querySelectorAll(".pace-opt[data-tp]").forEach(x => x.classList.toggle("active", x === el));
+    });
+  }
+}
+
+function cityList() { return [S.form.destCity, ...S.playCityOrder].filter(Boolean); }
+function syncCities(list) {
+  S.form.destCity = list[0] || null;   // 第 1 站即主目的地
+  S.playCityOrder = list.slice(1);
+  renderSelectedCities();
+  renderCityChips();
+  updateSeasonHint();
+  renderAxis();
+}
+function renderSelectedCities() {
+  const box = document.getElementById("c_selected");
+  if (!box) return;
+  const list = cityList();
+  if (!list.length) {
+    box.innerHTML = `<div class="sel-empty">尚未选择目的地：从下方候选单击加入，或手动输入添加</div>`;
+    return;
+  }
+  box.innerHTML = "";
+  list.forEach((c, i) => {
+    const item = document.createElement("div");
+    item.className = "sel-item";
+    item.innerHTML = `<span class="no">${i + 1}</span><span>${c}</span>` +
+      (i === 0 ? `<span class="tag-main">首站·主目的地</span>` : "") +
+      (!CITY_DB[c] ? `<span class="tag-custom">自定义·无景点库</span>` : "") +
+      `<span class="ops">
+        <button data-op="up" title="提前到达" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button data-op="down" title="推迟到达" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+        <button data-op="del" title="移除">×</button>
+      </span>`;
+    item.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const l = cityList();
+      if (b.dataset.op === "up" && i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]];
+      if (b.dataset.op === "down" && i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]];
+      if (b.dataset.op === "del") l.splice(i, 1);
+      syncCities(l);
+    });
+    box.appendChild(item);
+  });
+}
+function renderCityChips() {
+  const picker = document.getElementById("c_cities");
+  if (!picker) return;
+  const list = cityList();
+  picker.innerHTML = "";
+  Object.keys(CITY_DB).forEach(c => {
+    const idx = list.indexOf(c);
+    const chip = document.createElement("span");
+    chip.className = "chip" + (idx >= 0 ? " active" : "");
+    chip.textContent = (idx >= 0 ? `${idx + 1}. ` : "") + c;
+    chip.onclick = () => {
+      const l = cityList();
+      const i = l.indexOf(c);
+      if (i >= 0) l.splice(i, 1); else l.push(c);
+      syncCities(l);
+    };
+    picker.appendChild(chip);
+  });
+}
+
+function updateSeasonHint() {
+  const el = document.getElementById("c_season");
+  if (!el) return;
+  const s = document.getElementById("c_start");
+  const month = s && s.value ? new Date(s.value).getMonth() + 1 : new Date().getMonth() + 1;
+  const cities = [S.form.destCity, ...S.playCityOrder].filter(Boolean);
+  const hints = [];
+  if (cities.some(c => ["杭州","苏州","南京","上海"].includes(c)) && [3,4].includes(month)) hints.push("🌸 江南正值花季（3-4 月最佳），景点人多建议早出发");
+  if (cities.some(c => CITY_DB[c] && CITY_DB[c].band === "south") && [6,7,8].includes(month)) hints.push("🥵 南方夏季炎热多雨，注意防晒补水，行程已倾向早出晚归");
+  if (cities.some(c => CITY_DB[c] && CITY_DB[c].band === "north") && [12,1,2].includes(month)) hints.push("🧣 北方冬季寒冷，注意保暖，部分户外景点体验下降");
+  if (cities.includes("三亚") && [11,12,1,2].includes(month)) hints.push("🏖️ 三亚冬季是旺季，酒店建议尽早预订");
+  if (cities.includes("青岛") && [7,8].includes(month)) hints.push("🍺 7-8 月青岛啤酒节，海滨游客较多");
+  if (cities.some(c => ["京都","东京","大阪"].includes(c)) && [3,4].includes(month)) hints.push("🌸 日韩樱季（3-4 月），热门景点尽早预约");
+  if (cities.some(c => ["京都","东京","大阪","首尔"].includes(c)) && [7,8].includes(month)) hints.push("🌞 日韩盛夏闷热，注意防晒补水");
+  if (cities.some(c => ["曼谷","巴厘岛","新加坡"].includes(c)) && [5,6,7,8,9,10].includes(month)) hints.push("🌧️ 东南亚雨季（5-10月），行程可能遇阵雨");
+  if (cities.includes("巴黎") && [6,7,8].includes(month)) hints.push("☀️ 巴黎夏季旺季，卢浮宫等需提前预约");
+  if (cities.includes("巴黎") && [11,12,1,2].includes(month)) hints.push("🧥 巴黎冬季湿冷，日照短，需保暖");
+  if (hints.length) { el.innerHTML = "季节/天气提示：" + hints.join("；"); el.classList.add("show"); }
+  else el.classList.remove("show");
+}
+
+/* =====================================================================
+ * 行程时间轴（Step 1）：可拖动的各城停留天数分配
+ * 规则：段间手柄 = 相邻两城此消彼长（总量不变，各 ≥1 天）；
+ *       右端手柄 = 调整总时长（增减量落在最后一站），同步回程日期；
+ *       未手动拖过 = 均分+余数给首站；拖过后保持手动分配。
+ * =================================================================== */
+function tlTotal() {
+  const s = document.getElementById("c_start"), e = document.getElementById("c_end");
+  if (s && e && s.value && e.value) {
+    const ds = new Date(s.value), de = new Date(e.value);
+    if (!isNaN(ds) && !isNaN(de) && de >= ds)
+      return Math.round((de - ds) / 86400000) + 1;
+  }
+  return S.form.days || 3;
+}
+function evenAlloc(cities, total) {
+  const base = Math.floor(total / cities.length);
+  let rem = total % cities.length;
+  return cities.map(() => base + (rem-- > 0 ? 1 : 0));
+}
+/* 使 S.cityDays 与当前城市列表 / 总天数一致 */
+function reconcileCityDays() {
+  const cities = cityList();
+  if (!cities.length) { S.cityDays = {}; return; }
+  const total = tlTotal();
+  if (!S.cityDaysTouched) {
+    // total < cities.length 时按 total 分配（其余为 0），与 “无法安排”警告一致；collectStep 会拦截提交
+    const a = total >= cities.length
+      ? evenAlloc(cities, total)
+      : cities.map((_, i) => i < total ? 1 : 0);
+    S.cityDays = Object.fromEntries(cities.map((c, i) => [c, a[i]]));
+    return;
+  }
+  const nd = {};
+  cities.forEach(c => { if (S.cityDays[c] != null) nd[c] = Math.max(1, S.cityDays[c]); });
+  // 新增城市：从当前最长段借 1 天
+  cities.forEach(c => {
+    if (nd[c] == null) {
+      const donor = cities.filter(x => x !== c && nd[x] > 1).sort((a, b) => nd[b] - nd[a])[0];
+      if (donor) { nd[donor]--; nd[c] = 1; } else nd[c] = 1;
+    }
+  });
+  // 总数与总天数的差值 → 落在最后一站；不足 1 天时从前往后逐个借 1 天补齐末城
+  let delta = total - cities.reduce((a, c) => a + nd[c], 0);
+  const last = cities[cities.length - 1];
+  nd[last] += delta;
+  while (nd[last] < 1) {
+    const donor = [...cities].reverse().find(c => c !== last && nd[c] > 1);
+    if (!donor) break;
+    nd[donor]--; nd[last]++;
+  }
+  // 所有 donor 都借光末城仍 < 1 天（极端情况：每城都 1 天且 total < cities.length）
+  // 此时把多出的城市直接置为 0；时间轴渲染时通过 cities.length > total 警告提示用户
+  if (nd[last] < 1) nd[last] = 0;
+  S.cityDays = nd;
+}
+
+const TL_COLORS = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5", "#e54d42"];
+
+function renderAxis() {
+  const wrap = document.getElementById("c_timeline");
+  if (!wrap) return;
+  const cities = cityList();
+  if (!cities.length) {
+    wrap.innerHTML = `<div class="sel-empty">选择目的地后，这里会出现可拖动的时间轴</div>`;
+    return;
+  }
+  reconcileCityDays();
+  const total = tlTotal();
+  const origin = (document.getElementById("c_origin").value || "").trim() || "本地";
+  const returnMode = document.getElementById("c_return").value || "origin";
+  const startVal = document.getElementById("c_start").value || S.form.startDate;
+  const daysArr = cities.map(c => S.cityDays[c] || 1);
+  // scale 取总天数与占位总和的较大者：拖右端拉长时随总天数走；多城少天警告场景下按 sum 归一（末段刚好达 100%，不溢出）
+  const scale = Math.max(total, daysArr.reduce((a, b) => a + b, 0));
+  const md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  const dateAt = off => new Date(new Date(startVal).getTime() + off * 86400000);
+
+  // 各段几何 + 日期范围
+  let cum = 0;
+  const segs = cities.map((c, i) => {
+    const from = cum; cum += daysArr[i];
+    return { city: c, days: daysArr[i], left: from / scale * 100, width: daysArr[i] / scale * 100,
+             range: md(dateAt(from)) + " – " + md(dateAt(cum - 1)) };
+  });
+
+  // 城际交通标签（衔接处：出发 → 各城间 → 返程）
+  const legPts = [];
+  if (origin !== cities[0]) legPts.push({ pct: 0, leg: makeLeg(origin, cities[0], legPref(S.form, origin, cities[0])) });
+  cum = 0;
+  for (let i = 0; i < cities.length - 1; i++) { cum += daysArr[i]; legPts.push({ pct: cum / scale * 100, leg: makeLeg(cities[i], cities[i + 1], legPref(S.form, cities[i], cities[i + 1])) }); }
+  const showReturn = returnMode === "origin" && origin !== cities[cities.length - 1];
+  if (showReturn) legPts.push({ pct: 100, leg: makeLeg(cities[cities.length - 1], origin, legPref(S.form, cities[cities.length - 1], origin)) });
+  const legLabel = l => !l || l.km === null ? "班次请自查"
+    : (l.mode === "train" ? `🚄 ${l.code}·${l.hours}h` : `✈️ ${l.code}·${l.hours}h`);
+
+  const rightCap = returnMode === "origin"
+    ? (origin !== cities[cities.length - 1] ? `${origin}<small>返程</small>` : `${origin}<small>往返</small>`)
+    : `${cities[cities.length - 1]}<small>解散</small>`;
+
+  wrap.innerHTML = `
+    <div class="tl-bar">
+      <div class="tl-cap">${origin}<small>出发</small></div>
+      <div class="tl-track">
+        ${segs.map((s, i) => `<div class="tl-seg" style="left:${s.left}%;width:${s.width}%;background:${TL_COLORS[i % TL_COLORS.length]}">
+          <span class="nm">${s.city} ${s.days}天</span><span class="dt">${s.range}</span></div>`).join("")}
+        ${segs.slice(0, -1).map((s, i) => `<div class="tl-handle" data-i="${i}" tabindex="0" role="slider"
+          aria-label="调整${s.city}与${segs[i + 1].city}的天数分配" style="left:${s.left + s.width}%"></div>`).join("")}
+        <div class="tl-handle total" tabindex="0" role="slider" aria-label="调整总时长" style="left:100%"></div>
+      </div>
+      <div class="tl-cap">${rightCap}</div>
+    </div>
+    <div class="tl-legs-row">
+      <div class="tl-legs-spacer"></div>
+      <div class="tl-legs-track">${legPts.map(p => `<span class="tl-leg" style="left:${p.pct}%">${legLabel(p.leg)}</span>`).join("")}</div>
+      <div class="tl-legs-spacer"></div>
+    </div>
+    ${cities.length > total ? `<div class="tl-warn">⚠️ ${total} 天无法安排 ${cities.length} 个城市（每城至少 1 天），请移除部分目的地或延长日期</div>` : ""}`;
+
+  const track = wrap.querySelector(".tl-track");
+  const segEls = [...track.querySelectorAll(".tl-seg")];
+
+  // 按给定天数数组重排各段（拖动过程中实时调用；sc 用于总时长拖长时动态扩比例尺）
+  const relayout = (arr, sc) => {
+    const k = sc || scale;
+    let c2 = 0;
+    segs.forEach((s, i) => {
+      const l = c2 / k * 100; c2 += arr[i];
+      segEls[i].style.left = l + "%";
+      segEls[i].style.width = (arr[i] / k * 100) + "%";
+      segEls[i].querySelector(".nm").textContent = `${s.city} ${arr[i]}天`;
+      s._end = l + arr[i] / k * 100;
+    });
+    track.querySelectorAll(".tl-handle:not(.total)").forEach(h => {
+      h.style.left = segs[+h.dataset.i]._end + "%";
+    });
+  };
+
+  const showTip = (anchorPct, text) => {
+    hideTip();
+    const tip = document.createElement("div");
+    tip.className = "tl-tip"; tip.textContent = text;
+    tip.style.left = Math.min(96, Math.max(4, anchorPct)) + "%";
+    track.appendChild(tip);
+  };
+  const hideTip = () => { const t = track.querySelector(".tl-tip"); if (t) t.remove(); };
+
+  const commit = () => {
+    cities.forEach((c, i) => { S.cityDays[c] = daysArr[i]; });
+    S.cityDaysTouched = true;
+    hideTip();
+    renderAxis();
+  };
+
+  // 段间手柄：相邻两城此消彼长
+  track.querySelectorAll(".tl-handle:not(.total)").forEach(h => {
+    const i = +h.dataset.i;
+    const apply = dDays => {
+      const pair = daysArr[i] + daysArr[i + 1];
+      const nl = Math.min(pair - 1, Math.max(1, daysArr[i] + dDays));
+      if (nl === daysArr[i]) return false;
+      daysArr[i + 1] = pair - nl; daysArr[i] = nl;
+      return true;
+    };
+    h.addEventListener("pointerdown", ev => {
+      ev.preventDefault();
+      h.setPointerCapture(ev.pointerId);
+      const dayW = track.getBoundingClientRect().width / scale;
+      const startX = ev.clientX, startArr = daysArr.slice();
+      const move = e2 => {
+        daysArr.splice(0, daysArr.length, ...startArr);
+        if (apply(Math.round((e2.clientX - startX) / dayW))) {
+          relayout(daysArr);
+          showTip(segs[i]._end, `${cities[i]} ${daysArr[i]}天 ↔ ${cities[i + 1]} ${daysArr[i + 1]}天`);
+        }
+      };
+      const up = () => { h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); commit(); };
+      h.addEventListener("pointermove", move);
+      h.addEventListener("pointerup", up);
+    });
+    h.addEventListener("keydown", ev => {
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      ev.preventDefault();
+      if (apply(ev.key === "ArrowRight" ? 1 : -1)) commit();
+    });
+  });
+
+  // 右端手柄：调整总时长，增减量落在最后一站，同步回程日期
+  const totalH = track.querySelector(".tl-handle.total");
+  const applyTotal = dDays => {
+    const nt = Math.min(10, Math.max(cities.length, total + dDays));
+    if (nt === total) return false;
+    const delta = nt - total;
+    daysArr[daysArr.length - 1] += delta;
+    return nt;
+  };
+  const syncEndDate = nt => {
+    const e = document.getElementById("c_end");
+    e.value = dateAt(nt - 1).toISOString().slice(0, 10);
+    document.getElementById("c_days").textContent = nt + " 天";
+  };
+  totalH.addEventListener("pointerdown", ev => {
+    ev.preventDefault();
+    totalH.setPointerCapture(ev.pointerId);
+    const dayW = track.getBoundingClientRect().width / scale;
+    const startX = ev.clientX;
+    let curTotal = total;
+    const startArr = daysArr.slice();
+    const move = e2 => {
+      daysArr.splice(0, daysArr.length, ...startArr);
+      const nt = applyTotal(Math.round((e2.clientX - startX) / dayW));
+      if (nt) {
+        curTotal = nt;
+        relayout(daysArr, Math.max(scale, nt));
+        showTip(100, `总时长 ${nt} 天（${cities[cities.length - 1]} ${daysArr[daysArr.length - 1]}天）`);
+        syncEndDate(nt);
+      }
+    };
+    const up = () => {
+      totalH.removeEventListener("pointermove", move); totalH.removeEventListener("pointerup", up);
+      if (curTotal !== total) { S.form.days = curTotal; updateSeasonHint(); }
+      commit();
+    };
+    totalH.addEventListener("pointermove", move);
+    totalH.addEventListener("pointerup", up);
+  });
+  totalH.addEventListener("keydown", ev => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    const nt = applyTotal(ev.key === "ArrowRight" ? 1 : -1);
+    if (nt) { syncEndDate(nt); S.form.days = nt; updateSeasonHint(); commit(); }
+  });
+}
+
+function collectStep() {
+  const err = document.getElementById("chatError");
+  err.style.display = "none";
+  const f = S.form;
+  if (S.step === 1) {
+    f.originCity = document.getElementById("c_origin").value.trim() || "本地";
+    f.startDate = document.getElementById("c_start").value;
+    f.endDate = document.getElementById("c_end").value;
+    const extra = document.getElementById("c_extra");
+    if (extra && extra.value.trim()) f.notes = (f.notes ? f.notes + "；" : "") + extra.value.trim();
+    if (!f.startDate || !f.endDate) { err.textContent = "请选择日期范围"; err.style.display = "block"; return false; }
+    if (f.endDate < f.startDate) { err.textContent = "结束日期不能早于开始日期"; err.style.display = "block"; return false; }
+    f.days = Math.round((new Date(f.endDate) - new Date(f.startDate)) / 86400000) + 1;
+    if (f.days > 10) { err.textContent = "原型最多支持 10 天行程"; err.style.display = "block"; return false; }
+    f.returnMode = document.getElementById("c_return").value;
+    if (!f.destCity) { err.textContent = "请至少选择一个目的地（候选单击加入，或手动输入添加；第 1 站为主目的地）"; err.style.display = "block"; return false; }
+    const cl = cityList();
+    if (cl.length > f.days) { err.textContent = `${f.days} 天行程无法安排 ${cl.length} 个城市（每城至少 1 天），请移除部分目的地或延长日期`; err.style.display = "block"; return false; }
+    reconcileCityDays();
+    f.cityDays = cl.map(c => S.cityDays[c]);
+  }
+  if (S.step === 2) {
+    if (f.adults + f.elderly + f.children === 0) { err.textContent = "至少 1 位出行人员"; err.style.display = "block"; return false; }
+    const extra = document.getElementById("c_people_extra");
+    if (extra && extra.value.trim()) f.notes = (f.notes ? f.notes + "；" : "") + extra.value.trim();
+  }
+  if (S.step === 3) {
+    const t = document.getElementById("c_notes");
+    if (t) f.notes = t.value.trim();
+  }
+  return true;
+}
+
+/* =====================================================================
+ * 天气模拟（按气候带 + 日期确定性伪随机）
+ * =================================================================== */
+function hashRand(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 1000) / 1000;
+}
+function weatherOf(city, dateStr) {
+  const band = CITY_DB[city] ? CITY_DB[city].band : "central";
+  const m = new Date(dateStr).getMonth() + 1;
+  const [lo, hi] = BAND_TEMP[band][m];
+  const rainP = (BAND_RAIN[band][m] || 0.15);
+  const r = hashRand(city + dateStr);
+  let cond, icon;
+  if (hi <= 2 && r < 0.3) { cond = "雪"; icon = "❄️"; }
+  else if (r < rainP) { cond = "雨"; icon = "🌧️"; }
+  else if (r < rainP + 0.25) { cond = "阴"; icon = "☁️"; }
+  else if (r < rainP + 0.5) { cond = "多云"; icon = "⛅"; }
+  else { cond = "晴"; icon = "☀️"; }
+  const j1 = Math.round(hashRand(dateStr + city) * 3) - 1;
+  return { cond, icon, low: lo + j1, high: hi + j1, rain: cond === "雨" };
+}
+
+/* =====================================================================
+ * 城际交通段计算（去程 / 城市间 / 返程），含车次航班 —— 引擎与时间轴共用
+ * =================================================================== */
+const coordOf = c => (CITY_DB[c] ? { lat: CITY_DB[c].center[0], lng: CITY_DB[c].center[1] } : null);
+function distKm(a, b) {
+  if (!a || !b) return null;
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.asin(Math.sqrt(h)));
+}
+/* 交通方式偏好：auto 自动 / train 只要高铁(=不乘飞机) / flight 只要航班 /
+   preferTrain 尽量高铁(超 2000km 才飞) / preferFlight 尽量航班（未单独指定时的全局默认） */
+const LEG_PREF_LABEL = { auto: "自动", train: "只要高铁", flight: "只要航班", preferTrain: "尽量高铁", preferFlight: "尽量航班", noflight: "只要高铁" };
+function legPref(f, from, to) {
+  const k = from + "→" + to;
+  return (f && f.legModes && f.legModes[k]) || (f && f.transportPref) || "auto";
+}
+function makeLeg(from, to, pref) {
+  const fc = coordOf(from), tc = coordOf(to);
+  const km = distKm(fc, tc);
+  const h = hashRand(from + "→" + to);
+  const p = pref || "auto";
+  let mode;
+  if (km === null) mode = "train";
+  else if (p === "train" || p === "noflight") mode = "train";
+  else if (p === "flight" || p === "preferFlight") mode = "flight";
+  else if (p === "preferTrain") mode = km > 2000 ? "flight" : "train";
+  else mode = km > 1200 ? "flight" : "train";
+  const code = mode === "train"
+    ? "G" + (100 + Math.floor(h * 800))
+    : ["CA", "MU", "CZ"][Math.floor(h * 3)] + (1000 + Math.floor(h * 8000));
+  const hours = km === null ? null
+    : mode === "train" ? Math.round((km / 250 + 1) * 10) / 10
+    : Math.round((km / 800 + 2) * 10) / 10;
+  return { from, to, mode, pref: p, code, hours, km, fromCoord: fc, toCoord: tc };
+}
+/* 城际交通段公共文案（引擎 / 时间轴 / 交通弹窗共用） */
+function legTextOf(leg) {
+  return !leg || leg.km === null
+    ? "高铁/航班（班次请自行查询）"
+    : leg.mode === "train" ? `高铁 ${leg.code}（约 ${leg.hours}h）` : `航班 ${leg.code}（约 ${leg.hours}h）`;
+}
+/* 按城市序列 + 交通偏好构建完整 legs（去程 / 城市间 / 返程） */
+function buildLegs(f, cities) {
+  const legs = [];
+  if (f.originCity && f.originCity !== cities[0])
+    legs.push(makeLeg(f.originCity, cities[0], legPref(f, f.originCity, cities[0])));
+  for (let i = 0; i < cities.length - 1; i++)
+    legs.push(makeLeg(cities[i], cities[i + 1], legPref(f, cities[i], cities[i + 1])));
+  if ((f.returnMode || "origin") === "origin" && f.originCity && f.originCity !== cities[cities.length - 1])
+    legs.push(makeLeg(cities[cities.length - 1], f.originCity, legPref(f, cities[cities.length - 1], f.originCity)));
+  return legs;
+}
+/* 交通方式改变后，仅刷新与车次/航班相关的文案，保留用户对景点的编辑 */
+function rebuildLegDependentText(p) {
+  const f = p.form;
+  const find = (a, b) => (p.legs || []).find(l => l.from === a && l.to === b);
+  const suffix = leg => (leg && leg.mode === "flight") ? "航班" : "车次";
+  let prevCity = null;
+  p.days.forEach((d, i) => {
+    const city = d.city;
+    const isFirst = i === 0, isTransfer = !!prevCity && city !== prevCity;
+    if (isFirst && f.originCity !== city) {
+      const lg = find(f.originCity, city);
+      d.transport = `${f.originCity} → ${city}：${legTextOf(lg)}；抵达后市内打车前往酒店`;
+      if (d.morning && d.morning.type === "rest" && /抵达/.test(d.morning.name))
+        d.morning.notes = `${legTextOf(lg)}，建议预订中午前抵达的${suffix(lg)}`;
+    } else if (!isFirst && isTransfer) {
+      const lg = find(prevCity, city);
+      d.transport = `${prevCity} → ${city}：${legTextOf(lg)}${p.partyRule && p.partyRule.childApplied ? "；可预约带儿童安全座椅的接送车辆" : ""}`;
+      if (d.morning && d.morning.type === "rest" && /城市间转移/.test(d.morning.name))
+        d.morning.notes = `${legTextOf(lg)}；抵达后先放行李再游玩`;
+    }
+    prevCity = city;
+  });
+  const lastDay = p.days[p.days.length - 1];
+  if (lastDay && (f.returnMode || "origin") === "origin" && f.originCity && lastDay.city !== f.originCity) {
+    const lg = find(lastDay.city, f.originCity);
+    if (lastDay.afternoon && lastDay.afternoon.type === "rest" && lg && lg.km !== null)
+      lastDay.afternoon.notes = `${legTextOf(lg)}，预留前往车站/机场时间`;
+  }
+}
+
+/* =====================================================================
+ * 规则引擎：生成行程（含天气联动 / 雨天调整 / 节奏偏好）
+ * =================================================================== */
+async function generatePlan(f) {
+  const hasElderly = f.elderly > 0, hasChild = f.children > 0;
+  const excludes = new Set([...(hasElderly ? ELDERLY_EXCLUDE : []), ...(hasChild ? CHILD_EXCLUDE : [])]);
+  let maxSights = hasChild ? 2 : 3;
+  if (f.pace === "tight") maxSights = Math.min(4, maxSights + 1);
+  if (f.pace === "relaxed") maxSights = Math.max(1, maxSights - 1);
+  const maxDur = hasChild ? 1.5 : (hasElderly ? 2 : 3);
+
+  let cities = [f.destCity, ...S.playCityOrder.filter(c => c !== f.destCity)];
+  let alloc;
+  if (Array.isArray(f.cityDays) && f.cityDays.length === cities.length
+      && f.cityDays.reduce((a, b) => a + b, 0) === f.days && f.cityDays.every(n => n >= 1)) {
+    alloc = f.cityDays.slice();   // 时间轴手动/均分分配结果
+  } else {
+    if (cities.length > f.days) cities = cities.slice(0, f.days);
+    const base = Math.floor(f.days / cities.length);
+    let rem = f.days % cities.length;
+    alloc = cities.map(() => base + (rem-- > 0 ? 1 : 0));
+  }
+
+  const usedByCity = {};
+  const planDays = [];
+  let prevCity = null;
+  const suitabilityOf = () => [hasElderly && "适合老人", hasChild && "适合儿童"].filter(Boolean).join("、") || "适合全年龄段";
+
+  function pickSights(city, count, preferTags, onlyTags) {
+    const db = CITY_DB[city].sights;
+    const used = usedByCity[city] || (usedByCity[city] = new Set());
+    let avail = db.filter(s => !used.has(s.name) && !s.tags.some(t => excludes.has(t)));
+    if (onlyTags) avail = avail.filter(s => s.tags.some(t => onlyTags.includes(t)));
+    let picked = preferTags ? avail.filter(s => s.tags.some(t => preferTags.includes(t))) : [];
+    if (picked.length < count) picked = picked.concat(avail.filter(s => !picked.includes(s)));
+    return picked.slice(0, count);   // 不预标记，实际落位时才标记，避免烧掉未用景点
+  }
+  function markUsed(city, s) {
+    (usedByCity[city] || (usedByCity[city] = new Set())).add(s.name);
+  }
+  function toActivity(s, noteExtra) {
+    let dur = s.duration, note = s.desc || "";
+    if (dur > maxDur) { dur = maxDur; note += `${note ? "；" : ""}原建议 ${s.duration}h，已按人员结构压缩至 ${dur}h`; }
+    if (noteExtra) note += `${note ? "；" : ""}` + noteExtra;
+    return { name: s.name, type: s.type, duration: dur, location: { lat: s.lat, lng: s.lng }, suitability: suitabilityOf(), notes: note };
+  }
+  function restAct(name, city, dur, note) {
+    const c = CITY_DB[city];
+    return { name, type: "rest", duration: dur, location: c ? { lat: c.center[0], lng: c.center[1] } : null, suitability: suitabilityOf(), notes: note };
+  }
+  /* 自定义城市（无景点库）的占位活动，无坐标、不上地图 */
+  function genericAct(name, note) {
+    return { name, type: "leisure", duration: 2, location: null, suitability: suitabilityOf(), notes: note };
+  }
+
+  /* ============ 城际交通段（去程 / 城市间 / 返程），含车次航班 ============ */
+  const legs = buildLegs(f, cities);
+  const findLeg = (from, to) => legs.find(l => l.from === from && l.to === to);
+  const legText = legTextOf;
+
+  for (let d = 0; d < f.days; d++) {
+    const cityIdx = alloc.findIndex((n, i) => d < alloc.slice(0, i + 1).reduce((a, b) => a + b, 0));
+    const city = cities[cityIdx];
+    const date = new Date(new Date(f.startDate).getTime() + d * 86400000);
+    const dateStr = date.toISOString().slice(0, 10);
+    const weather = await weatherOfRemote(city, dateStr);
+    const isTransfer = prevCity && city !== prevCity;
+    const dayNotes = [];
+    let rainAdjusted = false;
+
+    let transport;
+    if (d === 0 && f.originCity === city) transport = "本地出行：市内交通前往酒店办理入住，随后开始行程";
+    else if (d === 0) transport = `${f.originCity} → ${city}：${legText(findLeg(f.originCity, city))}；抵达后市内打车前往酒店`;
+    else if (isTransfer) transport = `${prevCity} → ${city}：${legText(findLeg(prevCity, city))}${hasChild ? "；可预约带儿童安全座椅的接送车辆" : ""}`;
+    else transport = hasElderly ? "市内交通：全程打车/网约车，减少步行与换乘"
+                 : hasChild ? "市内交通：网约车（备儿童安全座椅）+ 地铁直达"
+                 : "市内交通：地铁 + 步行 + 短途打车";
+
+    const slots = { morning: null, afternoon: null, evening: null };
+    if (d === 0) slots.morning = restAct(
+      f.originCity === city ? "出发集合 + 入住酒店" : `${f.originCity} → ${city}（抵达 + 入住酒店）`,
+      city, 3, f.originCity === city ? "本地出行，建议早上出发避开高峰" : legText(findLeg(f.originCity, city)) + "，建议预订中午前抵达的车次");
+    else if (isTransfer) slots.morning = restAct(`${prevCity} → ${city}（城市间转移）`, city, 3, legText(findLeg(prevCity, city)) + "；抵达后先放行李再游玩");
+
+    if (CITY_DB[city]) {
+      const mainCount = Math.min(maxSights, slots.morning ? Math.max(1, maxSights - 1) : maxSights);
+      let mainSights = pickSights(city, mainCount, null);
+
+      // 雨天调整：户外主景点 → 室内替换
+      if (weather.rain) {
+        mainSights = mainSights.map(s => {
+          if (s.tags.includes("户外")) {
+            const indoor = pickSights(city, 1, null, ["室内"]);
+            if (indoor.length) { rainAdjusted = true; return indoor[0]; }
+          }
+          return s;
+        });
+      }
+
+      if (!slots.morning && mainSights.length) {
+        const s0 = mainSights.shift(); markUsed(city, s0);
+        slots.morning = toActivity(s0, rainAdjusted ? "雨天已调整为室内行程" : null);
+      }
+      if (mainSights.length) {
+        const s1 = mainSights.shift(); markUsed(city, s1);
+        slots.afternoon = toActivity(s1, rainAdjusted ? "雨天已调整为室内行程" : null);
+      }
+
+      if (hasChild) {
+        slots.evening = restAct("酒店附近轻松晚餐 + 早点休息", city, 1, "儿童作息优先，避免夜间高强度活动");
+      } else {
+        const night = weather.rain ? pickSights(city, 1, ["室内", "美食"], null) : pickSights(city, 1, ["夜游", "休闲", "美食", "街区"]);
+        if (night.length) { markUsed(city, night[0]); slots.evening = toActivity(night[0]); }
+        else slots.evening = restAct(`${city}市区自由活动`, city, 1.5, "可在酒店附近散步、逛夜市");
+      }
+      if (!slots.afternoon) {
+        slots.afternoon = hasElderly
+          ? restAct("酒店午休（1.5h）+ 附近轻松散步", city, 2, "老人同行：每日保留午休时间")
+          : restAct("自由活动 / 咖啡小憩", city, 1.5, "节奏留白，避免疲劳");
+      }
+    } else {
+      // 自定义城市：无景点库，生成占位行程（无坐标、不上地图）
+      if (!slots.morning) slots.morning = genericAct(`${city}市区自由探索`, "自定义城市暂未收录景点库，建议提前自查攻略后替换此项");
+      slots.afternoon = genericAct(`${city}特色街区 / 当地美食`, "占位建议：可替换为你想去的具体地点");
+      slots.evening = hasChild
+        ? restAct("酒店附近轻松晚餐 + 早点休息", city, 1, "儿童作息优先，避免夜间高强度活动")
+        : genericAct(`${city}夜景 / 夜市自由活动`, "占位建议：可替换为具体夜游地点");
+      dayNotes.push(`${city}为自定义城市：行程为占位建议，暂不在地图标注`);
+    }
+    if (hasElderly && slots.afternoon.type !== "rest") dayNotes.push("老人同行：午餐后安排 1.5h 午休再开始下午行程");
+    if (weather.rain && !rainAdjusted) dayNotes.push("今日有雨：请随身携带雨具，注意防滑");
+
+    // 返程日安排
+    if (d === f.days - 1) {
+      if ((f.returnMode || "origin") === "origin" && f.originCity && f.originCity !== city) {
+        const rleg = findLeg(city, f.originCity);
+        slots.afternoon = restAct(`返程：${city} → ${f.originCity}`, city, 3,
+          (rleg && rleg.km !== null ? legText(rleg) + "，" : "建议预订午后车次/航班，") + "预留前往车站/机场时间");
+        slots.evening = restAct(`抵达${f.originCity}，行程结束`, city, 1, "到家后记得报平安");
+        dayNotes.push(`返程日：上午轻松游览，午后启程返回${f.originCity}`);
+      } else if (f.returnMode === "local") {
+        dayNotes.push(`行程在${city}结束（当地解散），返程请自行安排`);
+      }
+    }
+
+    const mealStyle = hasElderly ? "清淡、软烂、少油少辣" : hasChild ? "卫生优先、亲子友好" : "当地特色";
+    const budgetMeal = { economy: "人均 ¥30-60", standard: "人均 ¥60-120", comfort: "人均 ¥120-300", luxury: "人均 ¥300+" }[f.budget];
+    const meals = {
+      breakfast: { type: "breakfast", suggestion: hasChild ? "酒店含早（亲子早餐）" : "酒店早餐或附近老字号早点", location: "酒店内/周边", suitability: suitabilityOf() },
+      lunch: { type: "lunch", suggestion: `${city}本帮菜馆（${mealStyle}，${budgetMeal}）`, location: `${slots.afternoon.name} 附近`, suitability: hasElderly ? "适合老人：清淡软烂" : hasChild ? "适合儿童：亲子餐、就近" : "适合全年龄段" },
+      dinner: { type: "dinner", suggestion: `${city}特色餐厅（${mealStyle}，${budgetMeal}）`, location: `${slots.evening.name} 附近`, suitability: hasElderly ? "适合老人：无辣、软烂" : hasChild ? "适合儿童：卫生、亲子餐" : "适合全年龄段" },
+    };
+
+    const hotelBase = {
+      economy: { type: "b&b", name: `${city} 连锁酒店/品质民宿（地铁沿线）` },
+      standard: { type: hasChild ? "family" : "hotel", name: `${city} 中端酒店（市中心/景区旁）` },
+      comfort: { type: hasChild ? "family" : "hotel", name: `${city} 高端/度假酒店（核心景区附近）` },
+      luxury: { type: hasChild ? "family" : "hotel", name: `${city} 奢华酒店/度假村（行政礼遇）` },
+    }[f.budget];
+    const features = [];
+    if (hasElderly) features.push("电梯", "无障碍通道", "安静楼层");
+    if (hasChild) features.push("亲子房", "含早", "儿童安全防护");
+    if (!features.length) features.push("交通便利", "含早");
+
+    if (hasElderly) dayNotes.push("已自动跳过：爬山/台阶多/高强度/重辣项目");
+    if (hasChild) dayNotes.push("已自动跳过：酒吧/长途徒步/危险项目；预留休息与游乐时间");
+    if (f.notes) dayNotes.push("偏好备注：" + f.notes);
+
+    planDays.push({
+      day: d + 1, date: dateStr, week: "周" + WEEK[date.getDay()], city, weather, rainAdjusted,
+      color: DAY_COLORS[d % DAY_COLORS.length],
+      morning: slots.morning, afternoon: slots.afternoon, evening: slots.evening,
+      meals, transport, hotel: { ...hotelBase, features }, notes: dayNotes.join("；"),
+      isTransfer: !!isTransfer, isArrival: d === 0,
+    });
+    prevCity = city;
+  }
+
+  const persons = f.adults + f.elderly + f.children;
+  const rate = BUDGET_LEVELS.find(b => b.id === f.budget).rate;
+  const total = Math.round(f.days * persons * rate / 100) * 100;
+  const budget = {
+    total, perPersonPerDay: rate,
+    items: [
+      { name: "交通", icon: "🚄", amount: Math.round(total * 0.34), color: "#2563eb" },
+      { name: "住宿", icon: "🏨", amount: Math.round(total * 0.42), color: "#7c3aed" },
+      { name: "餐饮", icon: "🍚", amount: Math.round(total * 0.13), color: "#059669" },
+      { name: "门票", icon: "🎫", amount: Math.round(total * 0.08), color: "#d97706" },
+      { name: "其他", icon: "🛍️", amount: Math.round(total * 0.03), color: "#6b7280" },
+    ],
+  };
+
+  const plan = {
+    generatedAt: new Date().toISOString(), form: f,
+    partyRule: { maxSightsPerDay: maxSights, maxDurationPerSight: maxDur, excludedTags: [...excludes], elderlyApplied: hasElderly, childApplied: hasChild },
+    cities, days: planDays, budget, legs,
+    rainyDays: planDays.filter(d => d.weather.rain).length,
+  };
+  rebuildLegDependentText(plan);   // 统一按最终交通方式校正车次/航班文案
+  return plan;
+}
+
+/* =====================================================================
+ * 生成动画
+ * =================================================================== */
+function runLoading(done) {
+  go("loading");
+  const steps = [
+    "分析你的需求", `查询${S.form.destCity}天气`, "筛选适合景点",
+    "推荐餐饮", "估算预算", "生成行李清单",
+  ];
+  const ul = document.getElementById("loadSteps");
+  ul.innerHTML = steps.map(s => `<li>○ ${s}</li>`).join("");
+  const lis = ul.querySelectorAll("li");
+  const fill = document.getElementById("progressFill");
+  const pct = document.getElementById("progressPct");
+  let i = 0;
+  const tick = () => {
+    if (i > 0) { lis[i - 1].className = "done"; lis[i - 1].textContent = "✅ " + steps[i - 1]; }
+    if (i >= steps.length) { fill.style.width = "100%"; pct.textContent = "100%"; setTimeout(done, 400); return; }
+    lis[i].className = "doing"; lis[i].textContent = "◉ " + steps[i] + "…";
+    const p = Math.round(((i + 1) / (steps.length + 1)) * 100);
+    fill.style.width = p + "%"; pct.textContent = p + "%";
+    i++;
+    setTimeout(tick, 550 + Math.random() * 300);
+  };
+  setTimeout(tick, 300);
+}
+
+/* =====================================================================
+ * 结果页渲染
+ * =================================================================== */
+function badges(act, plan) {
+  let h = `<span class="badge badge-type">${TYPE_LABEL[act.type] || act.type}</span>`;
+  if (plan.partyRule.elderlyApplied && /老人/.test(act.suitability)) h += `<span class="badge badge-elderly">适合老人</span>`;
+  if (plan.partyRule.childApplied && /儿童/.test(act.suitability)) h += `<span class="badge badge-child">适合儿童</span>`;
+  return h;
+}
+
+/* ============ 时间轴渲染（含每段编辑按钮） ============ */
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+function saveState() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ form: S.form, playCityOrder: S.playCityOrder, cityDays: S.cityDays, cityDaysTouched: S.cityDaysTouched, plan: S.plan, luggageChecked: S.luggageChecked })); } catch (e) {}
+}
+function renderTimeline() {
+  const p = S.plan;
+  if (!p) return;
+  const box = document.getElementById("timeline");
+  box.innerHTML = "";
+  p.days.forEach((d, i) => {
+    const card = document.createElement("div");
+    card.className = "day-card"; card.dataset.idx = i;
+    let num = 0;
+    const slotHtml = SLOT_DEF.map(([key, label, icon]) => {
+      const act = d[key]; if (!act) return "";
+      const isReal = act.type !== "rest";
+      const badgeNum = isReal ? `<span class="num-badge" style="background:${d.color}">${++num}</span>` : "";
+      const editBtn = isReal ? `<button class="slot-edit" data-day="${i}" data-slot="${key}" title="编辑此段">✏️</button>` : "";
+      return `<div class="slot">
+        <div class="slot-icon">${icon}</div>
+        <div class="slot-main">
+          <div class="slot-name">${badgeNum}${label} · ${act.name}</div>
+          <div class="slot-meta">${act.duration}h ｜ ${badges(act, p)}</div>
+          ${act.notes ? `<div class="slot-meta">${act.notes}</div>` : ""}
+        </div>
+        ${editBtn}
+      </div>`;
+    }).join("");
+    const hasLeg = (i === 0 && p.form.originCity !== d.city) || d.isTransfer
+      || (i === p.days.length - 1 && (p.form.returnMode || "origin") === "origin" && d.city !== p.form.originCity);
+    card.innerHTML = `
+      <div class="day-head" style="background:${d.color}">
+        <span>Day ${d.day} · ${d.city}${d.isArrival ? "（抵达日）" : d.isTransfer ? "（转场日）" : ""}</span>
+        <span class="date">${d.date} ${d.week}</span>
+        <span class="weather">${d.weather.icon} ${d.weather.cond} ${d.weather.low}~${d.weather.high}°C</span>
+      </div>
+      <div class="day-body">
+        ${d.rainAdjusted ? `<div class="rain-warn">⚠️ 今日有雨，已将户外景点调整为室内行程</div>` : ""}
+        ${slotHtml}
+        <div class="meal-line">🍚 早：${d.meals.breakfast.suggestion} ｜ 午：${d.meals.lunch.suggestion} ｜ 晚：${d.meals.dinner.suggestion}</div>
+        <div class="hotel-line">🏨 ${d.hotel.name}（${d.hotel.features.join(" / ")}）</div>
+        <div class="transport-line ${hasLeg ? "clickable" : ""}" ${hasLeg ? `title="点击修改这段的交通方式"` : ""}>🚄 ${d.transport}${hasLeg ? `<span class="leg-edit-tag">✏️ 改交通</span>` : ""}</div>
+        ${d.notes ? `<div class="note-line">⚠️ ${d.notes}</div>` : ""}
+      </div>`;
+    card.onclick = () => focusDay(i);
+    box.appendChild(card);
+  });
+  box.querySelectorAll(".slot-edit").forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    openSlotEdit(+b.dataset.day, b.dataset.slot);
+  });
+  box.querySelectorAll(".transport-line.clickable").forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    openLegModal();
+  });
+}
+/* =====================================================================
+ * 行程段编辑：改当天 → 影响分析 → 当天或联动更新地图
+ * =================================================================== */
+function suitText() {
+  const pr = S.plan.partyRule;
+  return [pr.elderlyApplied && "适合老人", pr.childApplied && "适合儿童"].filter(Boolean).join("、") || "适合全年龄段";
+}
+function usedSightNames(exceptDay, exceptSlot) {
+  const used = new Set();
+  S.plan.days.forEach((d, i) => SLOT_DEF.forEach(([k]) => {
+    if (i === exceptDay && k === exceptSlot) return;
+    const a = d[k];
+    if (a && a.type !== "rest") used.add(a.name);
+  }));
+  return used;
+}
+function openSlotEdit(dayIdx, slotKey) {
+  const d = S.plan.days[dayIdx];
+  const act = d[slotKey];
+  S.editing = { dayIdx, slotKey };
+  const label = { morning: "上午", afternoon: "下午", evening: "晚上" }[slotKey];
+  document.getElementById("editTitle").textContent = `编辑 Day ${d.day} · ${label}（${d.city}）`;
+  document.getElementById("e_name").value = act.name;
+  document.getElementById("e_dur").value = act.duration;
+  document.getElementById("e_type").value = act.type;
+  document.getElementById("e_notes").value = act.notes || "";
+  document.getElementById("editError").style.display = "none";
+  const pick = document.getElementById("e_pick");
+  pick.innerHTML = `<option value="">不替换（保留当前活动）</option>`;
+  if (CITY_DB[d.city]) {
+    const used = usedSightNames(dayIdx, slotKey);
+    const excludes = S.plan.partyRule.excludedTags || [];
+    CITY_DB[d.city].sights
+      .filter(s => !used.has(s.name) && s.name !== act.name && !s.tags.some(t => excludes.includes(t)))
+      .forEach(s => {
+        const op = document.createElement("option");
+        op.value = s.name;
+        op.textContent = `${s.name}（${s.duration}h · ${s.tags.join("/")}）`;
+        pick.appendChild(op);
+      });
+  }
+  pick.onchange = () => {
+    const s = (CITY_DB[d.city] ? CITY_DB[d.city].sights : []).find(x => x.name === pick.value);
+    if (s) {
+      document.getElementById("e_name").value = s.name;
+      document.getElementById("e_dur").value = Math.min(s.duration, S.plan.partyRule.maxDurationPerSight);
+      document.getElementById("e_type").value = s.type;
+      document.getElementById("e_notes").value = s.desc || "";
+    }
+  };
+  document.getElementById("editModal").classList.add("show");
+}
+/* 从候选池为指定天的指定段补位（编辑引发联动时使用） */
+function nextAvailableSight(city, dayIdx, slotKey) {
+  const db = CITY_DB[city];
+  const used = usedSightNames(dayIdx, slotKey);
+  const excludes = S.plan.partyRule.excludedTags || [];
+  const s = db.sights.find(x => !used.has(x.name) && !x.tags.some(t => excludes.includes(t)));
+  if (!s) {
+    return { name: "自由活动 / 咖啡小憩", type: "rest", duration: 1.5,
+      location: { lat: db.center[0], lng: db.center[1] }, suitability: suitText(), notes: "节奏留白，避免疲劳" };
+  }
+  const maxDur = S.plan.partyRule.maxDurationPerSight;
+  let note = s.desc || "";
+  if (s.duration > maxDur) note += `${note ? "；" : ""}原建议 ${s.duration}h，已按人员结构压缩至 ${maxDur}h`;
+  return { name: s.name, type: s.type, duration: Math.min(s.duration, maxDur),
+    location: { lat: s.lat, lng: s.lng }, suitability: suitText(), notes: note };
+}
+function saveSlotEdit() {
+  const ed = S.editing;
+  if (!ed) return;
+  const { dayIdx, slotKey } = ed;
+  const p = S.plan, d = p.days[dayIdx], old = d[slotKey];
+  const err = document.getElementById("editError");
+  const name = document.getElementById("e_name").value.trim();
+  if (!name) { err.textContent = "活动名称不能为空"; err.style.display = "block"; return; }
+  const dur = Math.max(0.5, Math.min(8, +document.getElementById("e_dur").value || old.duration));
+  const type = document.getElementById("e_type").value;
+  const notes = document.getElementById("e_notes").value.trim();
+  const pickVal = document.getElementById("e_pick").value;
+  const sight = CITY_DB[d.city] ? CITY_DB[d.city].sights.find(x => x.name === pickVal) : null;
+  const updated = { ...old, name, duration: dur, type, notes };
+  if (sight) updated.location = { lat: sight.lat, lng: sight.lng };
+  d[slotKey] = updated;
+
+  // 影响分析：后续天同城若使用了同名景点 → 从候选池补位（联动更新）
+  const affected = [];
+  if (name !== old.name) {
+    for (let i = dayIdx + 1; i < p.days.length; i++) {
+      const dd = p.days[i];
+      if (dd.city !== d.city || !CITY_DB[dd.city]) continue;
+      SLOT_DEF.forEach(([k]) => {
+        const a = dd[k];
+        if (a && a.type !== "rest" && a.name === name) {
+          dd[k] = nextAvailableSight(dd.city, i, k);
+          if (!affected.includes(i)) affected.push(i);
+        }
+      });
+    }
+  }
+
+  document.getElementById("editModal").classList.remove("show");
+  S.editing = null;
+  renderTimeline();
+  saveState();
+  refreshMapAfterEdit(dayIdx, affected);
+  if (affected.length) toast(`已更新 Day ${d.day}，并联动调整 ${affected.map(i => "Day " + p.days[i].day).join("、")}`);
+  else toast(`已更新 Day ${d.day} 行程`);
+}
+function dayPoints(d) {
+  const pts = [];
+  SLOT_DEF.forEach(([k]) => {
+    const a = d[k];
+    if (a && a.type !== "rest" && a.location) pts.push(new TMap.LatLng(a.location.lat, a.location.lng));
+  });
+  return pts;
+}
+function refreshMapAfterEdit(dayIdx, affected) {
+  ensureMap(() => {
+    renderMapPlan();
+    if (!map) return;
+    if (!affected.length) { focusDay(dayIdx); return; }
+    const pts = [];
+    [dayIdx, ...affected].forEach(i => pts.push(...dayPoints(S.plan.days[i])));
+    if (!pts.length) return;
+    if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 13 }); return; }
+    const bounds = new TMap.LatLngBounds();
+    pts.forEach(pt => bounds.extend(pt));
+    map.fitBounds(bounds, { padding: 90 });
+  });
+}
+
+function renderResult() {
+  const p = S.plan;
+  go("result");  // 预算总览条
+  const persons = p.form.adults + p.form.elderly + p.form.children;
+  document.getElementById("budgetBar").innerHTML =
+    `<span style="font-size:20px">💰</span>
+     <div><div class="total">¥${p.budget.total.toLocaleString()}</div>
+     <div class="per">¥${p.budget.perPersonPerDay.toLocaleString()}/人/天 × ${persons} 人 × ${p.form.days} 天</div></div>
+     <span class="more">查看明细 →</span>`;
+  document.getElementById("budgetBar").onclick = () => openDrawer("budget");
+
+  // 时间轴
+  renderTimeline();
+
+  renderBudgetDrawer();
+  renderLuggageDrawer();
+  ensureMap(renderMapPlan);
+  saveState();
+}
+
+/* ============ 预算抽屉 ============ */
+function renderBudgetDrawer() {
+  const p = S.plan;
+  const body = document.getElementById("budgetBody");
+  const max = Math.max(...p.budget.items.map(i => i.amount));
+  body.innerHTML = p.budget.items.map(i => {
+    const pctT = Math.round(i.amount / p.budget.total * 100);
+    return `<div class="b-row">
+      <div class="b-top">
+        <span class="b-name">${i.icon} ${i.name}</span>
+        <b class="b-amt">¥${i.amount.toLocaleString()}</b>
+        <span class="b-pct">${pctT}%</span>
+      </div>
+      <div class="b-bar"><div style="width:${Math.round(i.amount / max * 100)}%;background:${i.color}"></div></div>
+    </div>`;
+  }).join("") + `
+    <div class="b-total">
+      合计 <span class="big">¥${p.budget.total.toLocaleString()}</span>
+      <div class="per">人均 ¥${Math.round(p.budget.total / (p.form.adults + p.form.elderly + p.form.children)).toLocaleString()}（¥${p.budget.perPersonPerDay.toLocaleString()}/人/天）</div>
+      <div class="per" style="margin-top:6px">预算档位：${BUDGET_LEVELS.find(b => b.id === p.form.budget).name} ｜ 估算含大交通、住宿、餐饮、门票，实际以预订为准</div>
+    </div>`;
+}
+
+/* ============ 行李抽屉 ============ */
+function buildLuggage(p) {
+  const f = p.form;
+  const cold = p.days.some(d => d.weather.high < 12);
+  const warm = p.days.some(d => d.weather.low > 20);
+  const rainy = p.rainyDays > 0 || p.days.some(d => [5,6,7,8].includes(new Date(d.date).getMonth() + 1));
+  const persons = f.adults + f.elderly + f.children;
+  const groups = [
+    { name: "👕 上装", items: [`T恤×${Math.min(f.days, 6)}`, "卫衣×2", ...(cold ? ["薄羽绒", "保暖内衣"] : ["防晒衣"])] },
+    { name: "👖 下装", items: ["长裤×3", "运动裤×2", ...(warm ? ["短裤×2"] : [])] },
+    { name: "👟 鞋类", items: ["运动鞋", ...(warm ? ["凉鞋"] : []), "拖鞋"] },
+    ...(rainy ? [{ name: `☔ 雨具（行程含${p.rainyDays}个雨天）`, items: [`折叠伞×${Math.min(persons, 3)}`, "雨衣"] }] : []),
+    { name: "💊 药品", items: ["感冒药", "肠胃药", "创可贴", "晕车药"] },
+    ...(f.elderly ? [{ name: `👴 老人（${f.elderly}位）`, items: ["护膝", "慢病常备药", "血压计", "保温杯"] }] : []),
+    ...(f.children ? [{ name: `🧒 儿童（${f.children}位）`, items: ["儿童安全座椅", "常备零食", "儿童餐具", "备用衣物×3"] }] : []),
+    { name: "🆔 证件", items: ["身份证", "银行卡", "保险单"] },
+    { name: "🔌 电子", items: ["充电宝", "充电线", "转换插头"] },
+  ];
+  return groups;
+}
+
+function renderLuggageDrawer() {
+  const p = S.plan;
+  const body = document.getElementById("luggageBody");
+  body.innerHTML = buildLuggage(p).map(g => `
+    <div class="lug-group"><h4>${g.name}</h4>
+      <div class="lug-items">
+        ${g.items.map(it => {
+          const key = g.name + "|" + it;
+          const checked = S.luggageChecked[key] !== false;
+          return `<label class="lug-item ${checked ? "checked" : ""}" data-key="${key}">
+            <input type="checkbox" ${checked ? "checked" : ""}> ${it}</label>`;
+        }).join("")}
+      </div>
+    </div>`).join("");
+  body.querySelectorAll(".lug-item input").forEach(inp => inp.onchange = () => {
+    const label = inp.closest(".lug-item");
+    S.luggageChecked[label.dataset.key] = inp.checked;
+    label.classList.toggle("checked", inp.checked);
+    saveState();
+  });
+}
+
+function luggageText() {
+  const groups = buildLuggage(S.plan);
+  return groups.map(g => g.name + "\n" + g.items.map(it => {
+    const checked = S.luggageChecked[g.name + "|" + it] !== false;
+    return `${checked ? "☑" : "☐"} ${it}`;
+  }).join("  ")).join("\n\n");
+}
+
+/* ============ 抽屉控制 ============ */
+function openDrawer(which) {
+  document.getElementById("drawerMask").classList.add("show");
+  document.getElementById("budgetDrawer").classList.toggle("show", which === "budget");
+  document.getElementById("luggageDrawer").classList.toggle("show", which === "luggage");
+}
+function closeDrawers() {
+  document.getElementById("drawerMask").classList.remove("show");
+  document.querySelectorAll(".drawer").forEach(d => d.classList.remove("show"));
+}
+document.getElementById("drawerMask").onclick = closeDrawers;
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeDrawers);
+document.getElementById("btnExportBudget").onclick = () => {
+  if (!S.plan) return;
+  const b = S.plan.budget;
+  download(`预算-${S.plan.form.destCity}-${S.plan.form.startDate}.json`, JSON.stringify(b, null, 2), "application/json");
+};
+document.getElementById("btnCheckAll").onclick = () => {
+  document.querySelectorAll("#luggageBody .lug-item input").forEach(inp => {
+    if (!inp.checked) { inp.checked = true; inp.onchange(); }
+  });
+};
+document.getElementById("btnCopyLuggage").onclick = async () => {
+  const t = "🧳 行李清单\n\n" + luggageText();
+  try { await navigator.clipboard.writeText(t); alert("已复制到剪贴板"); }
+  catch (e) { download("行李清单.txt", t, "text/plain"); }
+};
+
+/* ============ 交通方式弹窗（逐段可改：自动 / 高铁 / 航班） ============ */
+function openLegModal() {
+  if (!S.plan) return;
+  const p = S.plan, f = p.form;
+  f.legModes = f.legModes || {};
+  const list = document.getElementById("legList");
+  const legs = (p.legs || []).filter(l => l.km !== null);
+  if (!legs.length) {
+    list.innerHTML = `<div class="leg-hint">当前行程没有可指定的城际段（出发地与目的地相同，或城市无坐标）。</div>`;
+  } else {
+    list.innerHTML = legs.map(l => {
+      const key = l.from + "→" + l.to;
+      const cur = f.legModes[key] || "auto";
+      const decided = l.mode === "train" ? `🚄 高铁 ${l.code}（约 ${l.hours}h）` : `✈️ 航班 ${l.code}（约 ${l.hours}h）`;
+      return `<div class="leg-row" data-key="${key}">
+        <div class="leg-top"><span>${l.from} → ${l.to}</span><span class="leg-km">约 ${l.km} km</span></div>
+        <div class="leg-opts">
+          ${[["auto", "自动"], ["train", "只要高铁"], ["flight", "只要航班"]].map(([v, t]) =>
+            `<button type="button" class="leg-opt ${v === cur ? "active" : ""}" data-v="${v}">${t}</button>`).join("")}
+        </div>
+        <div class="leg-state">当前：${decided}${cur === "auto" ? `（全局偏好：${LEG_PREF_LABEL[f.transportPref] || "自动"}）` : ""}</div>
+      </div>`;
+    }).join("");
+  }
+  list.querySelectorAll(".leg-opt").forEach(b => b.onclick = () => {
+    const key = b.closest(".leg-row").dataset.key;
+    if (b.dataset.v === "auto") delete f.legModes[key]; else f.legModes[key] = b.dataset.v;
+    applyLegChange();
+    openLegModal();
+  });
+  document.getElementById("legModal").classList.add("show");
+}
+function applyLegChange() {
+  const p = S.plan;
+  if (!p) return;
+  p.legs = buildLegs(p.form, p.cities);
+  rebuildLegDependentText(p);
+  renderTimeline();
+  renderMapPlan();
+  saveState();
+}
+function closeLegModal() { document.getElementById("legModal").classList.remove("show"); }
+/* 关闭入口统一用 data-close 绑定（右上角 ✕ 与底部按钮共用同一逻辑） */
+document.querySelectorAll("[data-close='legModal']").forEach(b => b.onclick = closeLegModal);
+document.getElementById("legModal").onclick = e => { if (e.target.id === "legModal") closeLegModal(); };
+
+/* =====================================================================
+ * 地图
+ * =================================================================== */
+function pinSVG(color, text) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='30' height='38'>` +
+    `<path d='M15 1C8 1 3 6 3 13c0 8 12 24 12 24s12-16 12-24C27 6 22 1 15 1z' fill='${color}' stroke='#ffffff' stroke-width='1.5'/>` +
+    `<text x='15' y='17.5' font-size='12' fill='#ffffff' text-anchor='middle' font-family='Arial' font-weight='bold'>${text}</text></svg>`;
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+/* 城际交通段标签胶囊（高铁 Gxxx / 航班 XXxxxx 约Xh） */
+function legLabelSVG(text) {
+  const w = Math.max(72, text.length * 12 + 20), h = 24;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>` +
+    `<rect x='1' y='1' width='${w - 2}' height='${h - 2}' rx='12' fill='#334155' stroke='#ffffff' stroke-width='1.5'/>` +
+    `<text x='${w / 2}' y='16.5' font-size='12' fill='#ffffff' text-anchor='middle' font-family='sans-serif'>${text}</text></svg>`;
+  return { uri: "data:image/svg+xml," + encodeURIComponent(svg), w, h };
+}
+function initMap() {
+  if (!window.TMap) { document.getElementById("mapFallback").style.display = "flex"; return false; }
+  document.getElementById("mapFallback").style.display = "none";
+  map = new TMap.Map("map", { zoom: 11, center: new TMap.LatLng(31.2304, 121.4737) });
+  infoWindow = new TMap.InfoWindow({ map, position: new TMap.LatLng(0, 0), content: "", offset: { x: 0, y: -32 } });
+  infoWindow.close();
+  return true;
+}
+/* 延迟初始化：结果页隐藏时容器尺寸为 0，地图必须在结果页可见后创建 */
+function ensureMap(cb) {
+  if (map) { cb && cb(); return; }
+  let retries = 0;
+  (function tryInit() {
+    if (initMap()) { cb && cb(); return; }
+    if (++retries < 20) setTimeout(tryInit, 500);
+  })();
+}
+/* 城际轨迹弧线：二次贝塞尔，控制点沿垂直方向外凸，形成清晰弯曲的航线弧 */
+function arcPath(a, b, k = 0.18, seg = 40) {
+  const latMid = (a.lat + b.lat) / 2;
+  const cl = Math.max(0.2, Math.cos(latMid * Math.PI / 180));   // 经度按纬度压缩，避免高纬变形
+  const dx = (b.lng - a.lng) * cl, dy = b.lat - a.lat;
+  const len = Math.hypot(dx, dy) || 1e-6;
+  const nx = -dy / len, ny = dx / len;                          // 垂直单位向量（逆时针 90°）
+  const bow = len * k;
+  const cLat = latMid + ny * bow, cLng = (a.lng + b.lng) / 2 + (nx * bow) / cl;
+  const apex = { lat: (a.lat + 2 * cLat + b.lat) / 4, lng: (a.lng + 2 * cLng + b.lng) / 4 };
+  const pts = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg, u = 1 - t;
+    pts.push(new TMap.LatLng(u * u * a.lat + 2 * u * t * cLat + t * t * b.lat,
+                             u * u * a.lng + 2 * u * t * cLng + t * t * b.lng));
+  }
+  return { pts, apex };
+}
+function renderMapPlan() {
+  if (!map || !S.plan) return;
+  if (markerLayer) { markerLayer.setMap(null); markerLayer = null; }
+  if (polylineLayer) { polylineLayer.setMap(null); polylineLayer = null; }
+  if (legLabelLayer) { legLabelLayer.setMap(null); legLabelLayer = null; }
+  const p = S.plan;
+  const styles = {}, geometries = [], lineGeoms = [], allPts = [];
+  p.days.forEach((d, di) => {
+    let num = 0;
+    const dayPts = [];
+    SLOT_DEF.forEach(([key, label]) => {
+      const act = d[key];
+      if (!act || act.type === "rest" || !act.location) return;
+      num++;
+      const sid = `d${di}n${num}`;
+      if (!styles[sid]) styles[sid] = new TMap.MarkerStyle({ width: 30, height: 38, src: pinSVG(d.color, num), anchor: { x: 15, y: 38 } });
+      const pos = new TMap.LatLng(act.location.lat, act.location.lng);
+      geometries.push({ id: sid, styleId: sid, position: pos, properties: { day: di, label, act } });
+      dayPts.push(pos); allPts.push(pos);
+    });
+    if (dayPts.length >= 2) lineGeoms.push({ id: "line" + di, styleId: "day" + di, paths: dayPts });
+  });
+  const lineStyles = {};
+  p.days.forEach((d, di) => { lineStyles["day" + di] = new TMap.PolylineStyle({ color: d.color, width: 4, borderWidth: 1, borderColor: "#ffffff" }); });
+
+  // 城际交通段轨迹（弧线）+ 车次/航班标签
+  const legLabelGeoms = [];
+  let hasFlightLeg = false, hasTrainLeg = false;
+  (p.legs || []).forEach((leg, i) => {
+    if (!leg.fromCoord || !leg.toCoord) return;
+    const a = leg.fromCoord, b = leg.toCoord;
+    const arc = arcPath(a, b, leg.mode === "flight" ? 0.20 : 0.16);
+    if (leg.mode === "flight") hasFlightLeg = true; else hasTrainLeg = true;
+    lineGeoms.push({ id: "leg" + i, styleId: "leg" + (leg.mode === "flight" ? "Flight" : "Train"), paths: arc.pts });
+    const text = `${leg.mode === "train" ? "高铁" : "航班"} ${leg.code}${leg.hours ? " 约" + leg.hours + "h" : ""}`;
+    const lbl = legLabelSVG(text);
+    const sid = "leglbl" + i;
+    styles[sid] = new TMap.MarkerStyle({ width: lbl.w, height: lbl.h, src: lbl.uri, anchor: { x: lbl.w / 2, y: lbl.h / 2 } });
+    legLabelGeoms.push({
+      id: sid, styleId: sid,
+      position: new TMap.LatLng(arc.apex.lat, arc.apex.lng),
+      properties: { legIdx: i },
+    });
+    allPts.push(new TMap.LatLng(a.lat, a.lng), new TMap.LatLng(b.lat, b.lng));
+  });
+  if (hasTrainLeg) lineStyles["legTrain"] = new TMap.PolylineStyle({ color: "#334155", width: 3, borderWidth: 1, borderColor: "#ffffff" });
+  if (hasFlightLeg) lineStyles["legFlight"] = new TMap.PolylineStyle({ color: "#1d4ed8", width: 3, borderWidth: 1, borderColor: "#ffffff", dashArray: [10, 6] });
+
+  markerLayer = new TMap.MultiMarker({ map, styles, geometries });
+  if (lineGeoms.length) polylineLayer = new TMap.MultiPolyline({ map, styles: lineStyles, geometries: lineGeoms });
+  if (legLabelGeoms.length) legLabelLayer = new TMap.MultiMarker({ map, styles, geometries: legLabelGeoms });
+  if (legLabelLayer) legLabelLayer.on("click", () => openLegModal());   // 点击弧线标签即可改交通方式
+  markerLayer.on("click", evt => {
+    const g = evt.geometry;
+    if (!g || !g.properties) return;
+    const { day, label, act } = g.properties;
+    const d = S.plan.days[day];
+    infoWindow.setContent(`<div class="iw"><b>Day ${d.day} ${label} · ${act.name}</b><br>⏱ 预计 ${act.duration} 小时 ｜ ${TYPE_LABEL[act.type]}<br><span class="badge badge-elderly">${act.suitability}</span><br>📝 ${act.notes || "—"}</div>`);
+    infoWindow.setPosition(g.position);
+    infoWindow.open();
+  });
+  const tabs = document.getElementById("cityTabs");
+  tabs.innerHTML = "";
+  p.cities.filter(c => CITY_DB[c]).forEach(c => {
+    const b = document.createElement("button");
+    b.className = "city-tab"; b.textContent = c;
+    b.onclick = () => {
+      document.querySelectorAll(".city-tab").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      map.easeTo({ center: new TMap.LatLng(CITY_DB[c].center[0], CITY_DB[c].center[1]), zoom: 12 });
+    };
+    tabs.appendChild(b);
+  });
+  if (allPts.length) {
+    const bounds = new TMap.LatLngBounds();
+    allPts.forEach(pt => bounds.extend(pt));
+    map.fitBounds(bounds, { padding: 80 });
+  }
+}
+function focusDay(i) {
+  if (!S.plan) return;
+  document.querySelectorAll(".day-card").forEach(c => c.classList.toggle("active", +c.dataset.idx === i));
+  const d = S.plan.days[i];
+  const pts = [];
+  SLOT_DEF.forEach(([key]) => {
+    const act = d[key];
+    if (act && act.type !== "rest" && act.location) pts.push(new TMap.LatLng(act.location.lat, act.location.lng));
+  });
+  if (!map || !pts.length) return;
+  if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 14 }); return; }
+  const bounds = new TMap.LatLngBounds();
+  pts.forEach(pt => bounds.extend(pt));
+  map.fitBounds(bounds, { padding: 90 });
+}
+
+/* =====================================================================
+ * 分享 / 导出
+ * =================================================================== */
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function toMarkdown(p) {
+  const f = p.form;
+  let md = `# ${f.originCity} → ${p.cities.join(" → ")} ${f.days}天${f.days - 1}晚行程\n\n`;
+  md += `- 日期：${f.startDate} ~ ${f.endDate} ｜ 人员：成人 ${f.adults} / 老人 ${f.elderly} / 儿童 ${f.children} ｜ 预算：${BUDGET_LEVELS.find(b => b.id === f.budget).name}（约 ¥${p.budget.total.toLocaleString()}）\n\n---\n`;
+  p.days.forEach(d => {
+    md += `\n## Day ${d.day}（${d.date} ${d.week}）· ${d.city}　${d.weather.icon}${d.weather.cond} ${d.weather.low}~${d.weather.high}°C\n`;
+    if (d.rainAdjusted) md += `> ⚠️ 雨天已调整为室内行程\n`;
+    md += "\n";
+    SLOT_DEF.forEach(([key, label]) => {
+      const a = d[key]; if (!a) return;
+      md += `- **${label}**：${a.name}（${a.duration}h，${a.suitability}）${a.notes ? " — " + a.notes : ""}\n`;
+    });
+    md += `- 🍚 早：${d.meals.breakfast.suggestion}；午：${d.meals.lunch.suggestion}；晚：${d.meals.dinner.suggestion}\n`;
+    md += `- 🏨 ${d.hotel.name}（${d.hotel.features.join("/")}）\n`;
+    md += `- 🚄 ${d.transport}\n`;
+    if (d.notes) md += `- ⚠️ ${d.notes}\n`;
+  });
+  md += `\n---\n\n## 💰 预算\n合计 ¥${p.budget.total.toLocaleString()}（${p.budget.items.map(i => `${i.name} ¥${i.amount.toLocaleString()}`).join("，")}）\n\n## 🧳 行李\n\n${luggageText()}\n`;
+  return md;
+}
+async function exportPlanAsImage() {
+  if (!S.plan) return;
+  if (typeof html2canvas !== "function") { alert("html2canvas 未加载，请检查网络"); return; }
+  const btn = document.getElementById("btnExportImg");
+  const old = btn.textContent; btn.disabled = true; btn.textContent = "生成中…";
+  try {
+    const p = S.plan;
+    const persons = p.form.adults + p.form.elderly + p.form.children;
+    const lvl = BUDGET_LEVELS.find(b => b.id === p.form.budget);
+
+    // 屏幕外容器（截图用）
+    const container = document.createElement("div");
+    container.style.cssText = "position:fixed;left:-99999px;top:0;width:720px;padding:20px;background:#f3f5f9;font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2937;";
+
+    // 标题
+    const h = document.createElement("div");
+    h.style.cssText = "background:linear-gradient(90deg,#1d4ed8,#3b82f6);color:white;padding:18px 22px;border-radius:12px;margin-bottom:14px;";
+    h.innerHTML = `<div style="font-size:22px;font-weight:700;">${p.form.originCity || ""}${p.form.originCity ? " → " : ""}${p.cities.join("、")} ${p.form.days}天行程</div>
+      <div style="font-size:13px;opacity:.85;margin-top:6px;">${p.form.startDate} ~ ${p.form.endDate} ｜ 成人${p.form.adults} / 老人${p.form.elderly} / 儿童${p.form.children} ｜ ${lvl.name}档 · 约¥${p.budget.total.toLocaleString()}</div>`;
+    container.appendChild(h);
+
+    // 预算条
+    const b = document.createElement("div");
+    b.style.cssText = "background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;";
+    b.innerHTML = `<span style="font-size:22px;">💰</span>
+      <div><div style="font-size:18px;font-weight:700;color:#dc2626;">¥${p.budget.total.toLocaleString()}</div>
+      <div style="font-size:12px;color:#6b7280;">人均 ${Math.round(p.budget.total / persons).toLocaleString()}（¥${p.budget.perPersonPerDay.toLocaleString()}/人/天）</div></div>`;
+    container.appendChild(b);
+
+    // 时间轴（深克隆 + 移除交互元素）
+    const tlc = document.getElementById("timeline").cloneNode(true);
+    tlc.querySelectorAll(".slot-edit").forEach(el => el.remove());
+    tlc.querySelectorAll(".leg-edit-tag").forEach(el => el.remove());
+    tlc.querySelectorAll(".day-card").forEach(c => {
+      c.classList.remove("active");
+      c.style.cursor = "default";
+      c.style.boxShadow = "none";
+    });
+    container.appendChild(tlc);
+
+    // 底部签名
+    const f = document.createElement("div");
+    f.style.cssText = "text-align:center;padding:18px 0 8px;color:#9ca3af;font-size:11.5px;";
+    f.textContent = "由「旅行规划管家」生成 · 一句话出完整行程";
+    container.appendChild(f);
+
+    document.body.appendChild(container);
+
+    // Twemoji 把 emoji 替换成 PNG 图片（html2canvas 不支持原生 emoji）
+    if (typeof twemoji === "object") {
+      twemoji.parse(container, {
+        base: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/",
+        folder: "72x72",
+        ext: ".png",
+        className: "twemoji"
+      });
+      await new Promise(resolve => {
+        const imgs = container.querySelectorAll("img");
+        if (!imgs.length) return resolve();
+        let pending = imgs.length;
+        imgs.forEach(img => {
+          if (img.complete) { if (--pending === 0) resolve(); }
+          else { img.onload = img.onerror = () => { if (--pending === 0) resolve(); }; }
+        });
+        setTimeout(resolve, 3000);  // 兜底超时
+      });
+    }
+
+    // html2canvas 截屏（高清 2x）
+    const canvas = await html2canvas(container, { backgroundColor: "#f3f5f9", scale: 2, useCORS: true, logging: false, windowHeight: container.scrollHeight });
+
+    // 下载
+    canvas.toBlob(blob => {
+      if (!blob) { alert("生成图片失败"); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `行程-${p.form.destCity}-${p.form.startDate}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }, "image/png");
+
+    container.remove();
+    toast("图片已下载，可分享到公众号/朋友圈");
+  } catch (e) {
+    console.error("export failed:", e);
+    alert("导出失败：" + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+async function sharePlan() {
+  if (!S.plan) return;
+  const md = toMarkdown(S.plan);
+  try { await navigator.clipboard.writeText(md); alert("行程 Markdown 已复制到剪贴板，可直接粘贴分享"); }
+  catch (e) { download(`行程-${S.plan.form.destCity}-${S.plan.form.startDate}.md`, md, "text/markdown"); }
+}
+
+/* =====================================================================
+ * 事件绑定
+ * ===================================================================== */
+// 后端地址：部署后用 cloudflared / 正式域名替换；本地测试留空则走正则 fallback
+const API_BASE = "https://api.ist0neb0y.com";  // 正式域名（命名隧道永久固定）
+async function parseSentenceRemote(text) {
+  if (!API_BASE || API_BASE.includes("xxxx")) return parseSentence(text);  // 未配置时降级
+  try {
+    const r = await fetch(API_BASE + "/api/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn("remote parse failed, fallback regex:", e);
+    return parseSentence(text);
+  }
+}
+
+// 远程获取天气（API 失败时降级到本地 mock）
+async function weatherOfRemote(city, dateStr) {
+  if (!API_BASE || API_BASE.includes("xxxx")) return weatherOf(city, dateStr);
+  try {
+    const url = `${API_BASE}/api/weather?city=${encodeURIComponent(city)}&date=${dateStr}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    return { cond: data.cond, icon: data.icon, low: data.low, high: data.high, rain: data.rain, source: data.source };
+  } catch (e) {
+    console.warn(`remote weather failed for ${city} ${dateStr}:`, e.message);
+    return { ...weatherOf(city, dateStr), source: 'mock-fallback' };
+  }
+}
+
+document.getElementById("btnStart").onclick = async () => {
+  const text = document.getElementById("askInput").value;
+  const btn = document.getElementById("btnStart");
+  btn.disabled = true; btn.textContent = "解析中…";
+  const r = await parseSentenceRemote(text);
+  btn.disabled = false; btn.textContent = "开始规划 →";
+  // 容错：DeepSeek 偶尔把数组字段输出为空对象 {}，需重置为 []
+  const cities = Array.isArray(r.cities) ? r.cities : [];
+  const notes = Array.isArray(r.notes) ? r.notes : [];
+  // 日期兑底：AI 未填则从今天起推算 days 天
+  const today = new Date();
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const days = r.days || 3;
+  const startDate = r.startDate || fmt(today);
+  const endDate = r.endDate || fmt(new Date(today.getTime() + (days-1)*86400000));
+  S.form = {
+    originCity: r.origin || "",  // 未识别则为空，让用户填
+    destCity: cities[0] || null,
+    startDate, endDate, days,
+    adults: r.adults ?? 2, elderly: r.elderly ?? 0, children: r.children ?? 0,
+    budget: r.budget || "standard", pace: "balanced", returnMode: "origin",
+    transportPref: r.transportPref || "auto", legModes: {},
+    notes: notes.join("、"),
+  };
+  S.playCityOrder = cities.slice(1);
+  S.cityDays = {}; S.cityDaysTouched = false;   // 新输入重新均分
+  S.step = 1;
+  go("chat");
+  renderChat();
+};
+document.querySelectorAll(".example-chip").forEach(c => c.onclick = () => {
+  document.getElementById("askInput").value = c.dataset.t;
+  document.getElementById("btnStart").click();
+});
+document.getElementById("btnPrev").onclick = () => { if (S.step > 1) { S.step--; renderChat(); } };
+document.getElementById("btnNext").onclick = () => {
+  if (!collectStep()) return;
+  if (S.step < 3) { S.step++; renderChat(); return; }
+  runLoading(async () => {
+    try {
+      S.plan = await generatePlan(S.form);
+      S.luggageChecked = {};
+      renderResult();
+    } catch (err) {
+      console.error(err);
+      alert("行程生成失败：" + err.message + "，请返回检查输入");
+      go("chat");
+    }
+  });
+};
+document.getElementById("btnCloseHelp").onclick = () => document.getElementById("helpModal").classList.remove("show");
+document.getElementById("helpModal").onclick = e => { if (e.target.id === "helpModal") e.target.classList.remove("show"); };
+document.getElementById("e_save").onclick = saveSlotEdit;
+document.getElementById("e_cancel").onclick = () => { document.getElementById("editModal").classList.remove("show"); S.editing = null; };
+document.getElementById("editModal").onclick = e => { if (e.target.id === "editModal") { e.target.classList.remove("show"); S.editing = null; } };
+
+/* ============ 启动：恢复上次结果（地图延迟到结果页可见时再初始化） ============ */
+(function boot() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && saved.plan) {
+      S.form = saved.form; S.plan = saved.plan;
+      S.playCityOrder = saved.playCityOrder || [];
+      S.cityDays = saved.cityDays || {};
+      S.cityDaysTouched = !!saved.cityDaysTouched;
+      S.luggageChecked = saved.luggageChecked || {};
+      renderResult();
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

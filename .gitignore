@@ -1,0 +1,13 @@
+# 后端 + 测试文件（不在前端 Pages 部署范围内）
+server/
+docs/
+_test_local.js
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 临时调试
+*.log
