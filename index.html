@@ -291,13 +291,21 @@
   }
   .quota-link:hover { color: var(--accent-hover); }
   .unlock-card {
-    margin: 14px 0; padding: 14px 16px;
+    margin: 14px 0; padding: 16px;
     background: linear-gradient(135deg, rgba(100, 181, 255, .10), rgba(232, 178, 104, .06));
     border: 1px solid var(--accent-border); border-radius: var(--radius-md);
+    display: flex; align-items: center; gap: 18px;
   }
+  .unlock-main { flex: 1; min-width: 0; }
   .unlock-card .u-title { font-size: 13.5px; font-weight: 600; color: var(--ink-1); margin-bottom: 6px; }
   .unlock-card .u-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; }
   .unlock-card .u-desc b { color: var(--gold); font-weight: 600; }
+  .unlock-qr-wrap {
+    flex: 0 0 212px; background: #fff; border-radius: 14px; padding: 8px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .42); text-align: center;
+  }
+  .unlock-qr-wrap img { width: 196px; height: auto; display: block; border-radius: 6px; margin: 0 auto; }
+  .unlock-qr-cap { font-size: 11px; color: #334155; font-weight: 600; margin-top: 4px; letter-spacing: .02em; }
   .unlock-row { display: flex; gap: 8px; margin-top: 12px; }
   .unlock-row input {
     flex: 1; min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
@@ -307,6 +315,32 @@
   .unlock-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(100, 181, 255, .15); }
   .unlock-msg { font-size: 12px; margin-top: 8px; min-height: 18px; color: var(--danger); }
   .unlock-msg.ok { color: var(--sage); }
+
+  /* 主页底部公众号深空玻璃名片 */
+  .wechat-banner {
+    margin-top: 16px; padding: 14px 18px;
+    background: rgba(14, 21, 36, .68); backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    display: flex; align-items: center; gap: 18px; text-align: left;
+    transition: border-color .18s ease;
+  }
+  .wechat-banner:hover { border-color: var(--accent-border); }
+  .wechat-qr-mini {
+    flex: 0 0 112px; width: 112px;
+    background: #fff; border-radius: 12px; padding: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .42);
+    cursor: pointer; overflow: hidden;
+  }
+  .wechat-qr-mini img { width: 100%; height: auto; display: block; border-radius: 5px; }
+  .wechat-info { flex: 1; min-width: 0; }
+  .wechat-info .w-title { font-size: 13.5px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 7px; }
+  .wechat-info .w-badge {
+    font-size: 10.5px; font-weight: 500; color: var(--gold);
+    background: var(--gold-soft); border: 1px solid var(--gold-border);
+    border-radius: 4px; padding: 1px 6px;
+  }
+  .wechat-info .w-sub { font-size: 12px; color: var(--ink-2); margin-top: 4px; line-height: 1.55; }
+  .wechat-info .w-sub b { color: var(--accent-hover); font-weight: 600; }
   .feature {
     background: rgba(14, 21, 36, .62);
     backdrop-filter: blur(12px);
@@ -909,7 +943,7 @@
     background: rgba(14, 21, 36, .96); backdrop-filter: blur(22px);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-    width: 560px; max-width: 100%; max-height: 84vh; overflow-y: auto; padding: 24px 26px;
+    width: 620px; max-width: 100%; max-height: 86vh; overflow-y: auto; padding: 24px 26px;
   }
   .modal h3 { font-size: 16px; font-weight: 600; color: var(--ink-1); margin-bottom: 14px; display: inline-flex; align-items: center; gap: 8px; }
   .modal h3 .ico { color: var(--accent); }
@@ -994,8 +1028,16 @@
     .examples { gap: 6px; }
     .example-chip { font-size: 12px; padding: 6px 11px; }
     .btn-go { width: 100%; justify-content: center; padding: 12px 18px; font-size: 15px; }
-    .feature-row { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }
+    .feature-row { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 16px; }
     .feature { padding: 11px 10px; font-size: 12px; }
+    .wechat-banner { padding: 14px; gap: 12px; flex-direction: column; text-align: center; }
+    .wechat-qr-mini { flex: none; width: 168px; }
+    .wechat-info .w-title { justify-content: center; }
+    .wechat-banner .btn { width: 100%; }
+    .unlock-card { flex-direction: column-reverse; text-align: center; gap: 14px; }
+    .unlock-qr-wrap { flex: none; width: 224px; }
+    .unlock-qr-wrap img { width: 208px; }
+    .unlock-row { flex-direction: column; }
 
     /* 向导页移动端：表单单列展开、防 iOS 自动放大 */
     #screen-chat { padding: 16px 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
@@ -1146,7 +1188,7 @@
       </div>
     </div>
     <div class="quota-strip" id="quotaStrip">
-      <span>今日剩余免费规划 <b id="quotaLeft">5</b> / <span id="quotaTotal">5</span> 次</span>
+      <span>今日剩余免费试用 <b id="quotaLeft">3</b> / <span id="quotaTotal">3</span> 次</span>
       <span>·</span>
       <button type="button" class="quota-link" id="btnOpenUnlock">公众号口令解锁 +10 次</button>
     </div>
@@ -1155,6 +1197,16 @@
       <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M17.5 19H9a5 5 0 0 1-.8-9.9A6 6 0 0 1 19.6 10a4 4 0 0 1-2.1 9z"/></svg>天气自动联动</div>
       <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>老幼专属适配</div>
       <div class="feature"><svg class="ico" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>地图路线联动</div>
+    </div>
+    <div class="wechat-banner">
+      <div class="wechat-qr-mini" id="miniQrTrigger" title="点击查看大图并输入口令">
+        <img src="assets/wechat-qr.png" alt="俯仰未来公众号二维码">
+      </div>
+      <div class="wechat-info">
+        <div class="w-title"><span>公众号「俯仰未来」</span><span class="w-badge">扫码领 +10 次</span></div>
+        <div class="w-sub">微信扫码关注，回复关键词 <b>「旅行」</b> 获取解锁口令，免费扩容当日规划次数并持续获取 AI 实用工具。</div>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btnBannerUnlock" style="white-space:nowrap">输入口令</button>
     </div>
   </div>
 </section>
@@ -1283,18 +1335,24 @@
       <h3><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="quotaModalTitle">公众号口令解锁更多次数</span></h3>
       <button class="modal-x" type="button" data-close="quotaModal" aria-label="关闭">✕</button>
     </div>
-    <p id="quotaModalLead">每位访客每日默认享有 <b>5 次</b> 免费行程规划，次日 00:00 自动恢复。如需更多规划次数，可通过公众号口令免费扩容。</p>
+    <p id="quotaModalLead">每位访客每日默认享有 <b>3 次</b> 免费试用，次日 00:00 自动恢复。如需更多规划次数，可通过公众号口令免费扩容。</p>
     <div class="unlock-card">
-      <div class="u-title">两步免费增加 +10 次今日额度</div>
-      <div class="u-desc">
-        1. 微信搜索并关注公众号 <b>「俯仰未来」</b><br>
-        2. 后台回复关键词 <b>「旅行」</b> 获取今日口令码，填入下方即可立即解锁
+      <div class="unlock-main">
+        <div class="u-title" id="unlockCardTitle">两步免费增加 +10 次今日额度</div>
+        <div class="u-desc" id="unlockCardDesc">
+          1. 微信扫码关注公众号 <b>「俯仰未来」</b><br>
+          2. 后台回复关键词 <b>「旅行」</b> 获取口令码，填入下方即可立即解锁
+        </div>
+        <div class="unlock-row" id="unlockInputRow">
+          <input type="text" id="unlockCodeInput" placeholder="请输入公众号回复的口令码…" autocomplete="off">
+          <button class="btn btn-primary" type="button" id="btnRedeemCode">立即解锁</button>
+        </div>
+        <div class="unlock-msg" id="unlockMsg"></div>
       </div>
-      <div class="unlock-row">
-        <input type="text" id="unlockCodeInput" placeholder="请输入公众号回复的口令码…" autocomplete="off">
-        <button class="btn btn-primary" type="button" id="btnRedeemCode">立即解锁</button>
+      <div class="unlock-qr-wrap">
+        <img src="assets/wechat-qr.png" alt="俯仰未来公众号二维码">
+        <div class="unlock-qr-cap">微信扫码 · 俯仰未来</div>
       </div>
-      <div class="unlock-msg" id="unlockMsg"></div>
     </div>
     <div class="btn-row">
       <button class="btn btn-ghost" type="button" data-close="quotaModal">暂不需要</button>
@@ -3453,7 +3511,7 @@ async function sharePlan() {
 /* =====================================================================
  * 免费统计埋点 + 防刷限流（每日免费额度 + 3 秒防连点冷却）
  * =================================================================== */
-const DAILY_PLAN_LIMIT = 5;
+const DAILY_PLAN_LIMIT = 3;
 const UNLOCK_BONUS = 10;
 // 公众号「俯仰未来」回复「旅行」返回的解锁口令（随时可增改，大小写不敏感）
 const VALID_UNLOCK_CODES = ["FYWL2026", "俯仰未来"];
@@ -3517,16 +3575,33 @@ function showQuotaModal(exhausted = true) {
   const m = document.getElementById("quotaModal");
   const title = document.getElementById("quotaModalTitle");
   const lead = document.getElementById("quotaModalLead");
+  const cardTitle = document.getElementById("unlockCardTitle");
+  const cardDesc = document.getElementById("unlockCardDesc");
+  const inputRow = document.getElementById("unlockInputRow");
   const msg = document.getElementById("unlockMsg");
   const inp = document.getElementById("unlockCodeInput");
-  if (title) title.textContent = exhausted ? "今日免费规划次数已用完" : "公众号口令解锁更多次数";
-  if (lead) lead.innerHTML = exhausted
-    ? `您今日的 <b>${totalQuotaToday()} 次</b> 免费规划已用完（明日 00:00 自动恢复）。输入公众号口令可立即再增加 <b>+${UNLOCK_BONUS} 次</b> 额度。`
-    : `每位访客每日默认享有 <b>${DAILY_PLAN_LIMIT} 次</b> 免费行程规划。输入公众号口令可立即再增加 <b>+${UNLOCK_BONUS} 次</b> 额度。`;
+  const q = getQuota();
+  const alreadyUnlockedExhausted = exhausted && q.bonus > 0 && remainingQuota() <= 0;
+
+  if (alreadyUnlockedExhausted) {
+    if (title) title.textContent = "今日 13 次免费体验已全部用完";
+    if (lead) lead.innerHTML = `您今日的基础 <b>${DAILY_PLAN_LIMIT} 次</b> + 公众号解锁 <b>+${q.bonus} 次</b> 均已用完，明日 00:00 自动恢复。`;
+    if (cardTitle) cardTitle.textContent = "需要今日继续高频规划或 1 对 1 深度定制？";
+    if (cardDesc) cardDesc.innerHTML = `微信扫码在公众号 <b>「俯仰未来」</b> 后台回复 <b>「定制」</b>，即可获取单日不限次通道或专属人工精修方案；您仍可继续编辑和导出当前已生成的行程。`;
+    if (inputRow) inputRow.style.display = "none";
+  } else {
+    if (title) title.textContent = exhausted ? "今日 3 次免费试用已用完" : "公众号口令解锁更多次数";
+    if (lead) lead.innerHTML = exhausted
+      ? `您今日的 <b>${totalQuotaToday()} 次</b> 免费试用已用完（明日 00:00 自动恢复）。扫码关注公众号并输入口令，可立即再解锁 <b>+${UNLOCK_BONUS} 次</b> 体验额度。`
+      : `每位访客每日默认享有 <b>${DAILY_PLAN_LIMIT} 次</b> 免费试用。扫码关注公众号并输入口令，可立即再解锁 <b>+${UNLOCK_BONUS} 次</b> 体验额度。`;
+    if (cardTitle) cardTitle.textContent = `两步免费解锁 +${UNLOCK_BONUS} 次今日额度`;
+    if (cardDesc) cardDesc.innerHTML = `1. 微信扫码关注公众号 <b>「俯仰未来」</b><br>2. 后台回复关键词 <b>「旅行」</b> 获取口令码，填入下方即可立即解锁`;
+    if (inputRow) inputRow.style.display = "flex";
+  }
   if (msg) { msg.textContent = ""; msg.classList.remove("ok"); }
   if (inp) inp.value = "";
   if (m) m.classList.add("show");
-  if (inp) setTimeout(() => inp.focus(), 80);
+  if (inp && !alreadyUnlockedExhausted) setTimeout(() => inp.focus(), 80);
 }
 function redeemUnlockCode() {
   const inp = document.getElementById("unlockCodeInput");
@@ -3553,6 +3628,8 @@ function redeemUnlockCode() {
   setTimeout(() => document.getElementById("quotaModal").classList.remove("show"), 900);
 }
 document.getElementById("btnOpenUnlock").onclick = () => showQuotaModal(false);
+document.getElementById("btnBannerUnlock").onclick = () => showQuotaModal(false);
+document.getElementById("miniQrTrigger").onclick = () => showQuotaModal(false);
 document.getElementById("btnRedeemCode").onclick = redeemUnlockCode;
 document.getElementById("unlockCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") redeemUnlockCode(); });
 document.querySelectorAll("[data-close='quotaModal']").forEach(b => b.onclick = () => document.getElementById("quotaModal").classList.remove("show"));
