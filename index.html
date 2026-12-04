@@ -2248,6 +2248,15 @@ const hasExactLocalCoord = c => {
   return !!(CITY_DB[k] || EXTRA_CITY_COORDS[k] || DYNAMIC_COORDS[raw] || DYNAMIC_COORDS[k] ||
     (short && (CITY_DB[short] || EXTRA_CITY_COORDS[short] || DYNAMIC_COORDS[short])));
 };
+const ALL_KNOWN_CITIES = () => [...new Set([...Object.keys(CITY_DB), ...Object.keys(EXTRA_CITY_COORDS)])];
+function findParentCity(raw) {
+  const s = stripProvincePrefix((raw || "").trim()) || (raw || "").trim();
+  if (s.length <= 2) return null;
+  for (const city of ALL_KNOWN_CITIES()) {
+    if (city.length >= 2 && s.startsWith(city) && s.length > city.length) return city;
+  }
+  return null;
+}
 const coordOf = c => {
   const raw = (c || "").trim();
   if (!raw) return null;
@@ -2262,8 +2271,14 @@ const coordOf = c => {
     if (EXTRA_CITY_COORDS[short]) return { lat: EXTRA_CITY_COORDS[short][0], lng: EXTRA_CITY_COORDS[short][1] };
     if (DYNAMIC_COORDS[short] && typeof DYNAMIC_COORDS[short].lat === "number") return DYNAMIC_COORDS[short];
   }
+  // 地级市前缀兜底（如“开封杞县”“洛阳栾川”离线直连时自动归属到开封/洛阳）
+  const parent = findParentCity(raw);
+  if (parent) {
+    if (CITY_DB[parent] && CITY_DB[parent].center) return { lat: CITY_DB[parent].center[0], lng: CITY_DB[parent].center[1], _approxParent: parent };
+    if (EXTRA_CITY_COORDS[parent]) return { lat: EXTRA_CITY_COORDS[parent][0], lng: EXTRA_CITY_COORDS[parent][1], _approxParent: parent };
+  }
   const pm = raw.match(PROV_PREFIX_RE);
-  if (pm && PROVINCE_COORDS[pm[1]]) return { lat: PROVINCE_COORDS[pm[1]][0], lng: PROVINCE_COORDS[pm[1]][1] };
+  if (pm && PROVINCE_COORDS[pm[1]]) return { lat: PROVINCE_COORDS[pm[1]][0], lng: PROVINCE_COORDS[pm[1]][1], _approxProv: pm[1] };
   return null;
 };
 async function resolveCityCoord(name) {
@@ -2319,6 +2334,11 @@ function nearestHub(coord, excludeNames = [], mode = "flight") {
   if (!coord) return null;
   const pool = mode === "flight" ? AIR_HUBS : RAIL_HUBS;
   const ex = new Set(excludeNames.map(n => (n || "").replace(/市$/, "")));
+  // 若该地为离线地级市前缀兜底（如“开封杞县”在无外网时回退到开封），直接以所属地级市作为就近高铁站枢纽（按常规县城到市区 ~45km 估算）
+  if (coord._approxParent && pool.has(coord._approxParent) && !ex.has(coord._approxParent)) {
+    const hc = coordOf(coord._approxParent);
+    if (hc) return { name: coord._approxParent, coord: { lat: hc.lat, lng: hc.lng }, km: 45 };
+  }
   let best = null, bestKm = Infinity;
   pool.forEach(hub => {
     if (ex.has(hub)) return;
@@ -3795,11 +3815,11 @@ async function geocodeAddress(address) {
     return loc;
   };
 
-  // 1. 优先尝试自有后端地理编码代理（3.5 秒超时，避免隧道离线拖慢）
+  // 1. 优先尝试自有后端地理编码代理（2.5 秒超时，避免隧道离线拖慢）
   if (API_BASE && !API_BASE.includes("xxxx")) {
     try {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 3500);
+      const t = setTimeout(() => ctrl.abort(), 2500);
       const r = await fetch(`${API_BASE}/api/geocode?address=${encodeURIComponent(q)}`, { signal: ctrl.signal });
       clearTimeout(t);
       if (r.ok) {
@@ -3811,10 +3831,10 @@ async function geocodeAddress(address) {
     } catch (e) {}
   }
 
-  // 2. 免 Key 公共地理编码兜底（OpenStreetMap Nominatim，支持中国任意地级市/县级市）
+  // 2. 免 Key 公共地理编码兜底（3.5 秒超时，国内手机直连超时时快速回退本地地级市/省份兜底）
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6000);
+    const t = setTimeout(() => ctrl.abort(), 3500);
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-CN&q=${encodeURIComponent(q)}`;
     const r = await fetch(url, { signal: ctrl.signal });
     clearTimeout(t);
