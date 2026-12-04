@@ -278,12 +278,35 @@
   }
   .quota-strip {
     margin-top: 12px; font-size: 12px; color: var(--ink-3);
-    display: inline-flex; align-items: center; gap: 6px;
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
     font-variant-numeric: tabular-nums;
   }
   .quota-strip b { color: var(--accent-hover); font-weight: 600; }
   .quota-strip.low b { color: var(--gold); }
   .quota-strip.zero b { color: var(--danger); }
+  .quota-link {
+    background: none; border: none; padding: 0 2px; cursor: pointer;
+    color: var(--accent); font-size: 12px; font-weight: 500;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .quota-link:hover { color: var(--accent-hover); }
+  .unlock-card {
+    margin: 14px 0; padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(100, 181, 255, .10), rgba(232, 178, 104, .06));
+    border: 1px solid var(--accent-border); border-radius: var(--radius-md);
+  }
+  .unlock-card .u-title { font-size: 13.5px; font-weight: 600; color: var(--ink-1); margin-bottom: 6px; }
+  .unlock-card .u-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; }
+  .unlock-card .u-desc b { color: var(--gold); font-weight: 600; }
+  .unlock-row { display: flex; gap: 8px; margin-top: 12px; }
+  .unlock-row input {
+    flex: 1; min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 9px 12px; font-size: 13.5px; color: var(--ink-1);
+    background: rgba(7, 11, 20, .75); outline: none;
+  }
+  .unlock-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(100, 181, 255, .15); }
+  .unlock-msg { font-size: 12px; margin-top: 8px; min-height: 18px; color: var(--danger); }
+  .unlock-msg.ok { color: var(--sage); }
   .feature {
     background: rgba(14, 21, 36, .62);
     backdrop-filter: blur(12px);
@@ -1122,7 +1145,11 @@
         </button>
       </div>
     </div>
-    <div class="quota-strip" id="quotaStrip">今日剩余免费规划 <b id="quotaLeft">5</b> / 5 次 · 防刷保护已启用</div>
+    <div class="quota-strip" id="quotaStrip">
+      <span>今日剩余免费规划 <b id="quotaLeft">5</b> / <span id="quotaTotal">5</span> 次</span>
+      <span>·</span>
+      <button type="button" class="quota-link" id="btnOpenUnlock">公众号口令解锁 +10 次</button>
+    </div>
     <div class="feature-row">
       <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>智能要素提取</div>
       <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M17.5 19H9a5 5 0 0 1-.8-9.9A6 6 0 0 1 19.6 10a4 4 0 0 1-2.1 9z"/></svg>天气自动联动</div>
@@ -1249,17 +1276,28 @@
   </div>
 </div>
 
-<!-- ===== 今日额度上限提示弹窗 ===== -->
+<!-- ===== 公众号口令码解锁弹窗 ===== -->
 <div class="modal-mask" id="quotaModal">
   <div class="modal">
     <div class="modal-head">
-      <h3><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r=".6" fill="currentColor" stroke="none"/></svg>今日免费规划次数已用完</h3>
+      <h3><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="quotaModalTitle">公众号口令解锁更多次数</span></h3>
       <button class="modal-x" type="button" data-close="quotaModal" aria-label="关闭">✕</button>
     </div>
-    <p>为防止恶意刷量并保障每位用户的响应速度，目前每位访客每天免费开放 <b>5 次</b> 完整行程规划，额度将在明日 00:00 自动恢复。</p>
-    <p style="margin-top:10px">您仍可继续编辑、切换交通方式或导出最近一次已生成的行程。</p>
+    <p id="quotaModalLead">每位访客每日默认享有 <b>5 次</b> 免费行程规划，次日 00:00 自动恢复。如需更多规划次数，可通过公众号口令免费扩容。</p>
+    <div class="unlock-card">
+      <div class="u-title">两步免费增加 +10 次今日额度</div>
+      <div class="u-desc">
+        1. 微信搜索并关注公众号 <b>「俯仰未来」</b><br>
+        2. 后台回复关键词 <b>「旅行」</b> 获取今日口令码，填入下方即可立即解锁
+      </div>
+      <div class="unlock-row">
+        <input type="text" id="unlockCodeInput" placeholder="请输入公众号回复的口令码…" autocomplete="off">
+        <button class="btn btn-primary" type="button" id="btnRedeemCode">立即解锁</button>
+      </div>
+      <div class="unlock-msg" id="unlockMsg"></div>
+    </div>
     <div class="btn-row">
-      <button class="btn btn-ghost" type="button" data-close="quotaModal">知道了</button>
+      <button class="btn btn-ghost" type="button" data-close="quotaModal">暂不需要</button>
     </div>
   </div>
 </div>
@@ -3351,10 +3389,10 @@ async function exportPlanAsImage() {
     });
     container.appendChild(tlc);
 
-    // 底部签名
+    // 底部签名（带域名与公众号自然引流）
     const f = document.createElement("div");
-    f.style.cssText = "text-align:center;padding:18px 0 8px;color:#9ca3af;font-size:11.5px;";
-    f.textContent = "由「旅行规划管家」生成 · 一句话出完整行程";
+    f.style.cssText = "text-align:center;padding:18px 0 8px;color:#858B94;font-size:11.5px;";
+    f.textContent = "由「旅行规划管家 · travel.ist0neb0y.com」生成 ｜ 公众号：俯仰未来";
     container.appendChild(f);
 
     document.body.appendChild(container);
@@ -3416,6 +3454,9 @@ async function sharePlan() {
  * 免费统计埋点 + 防刷限流（每日免费额度 + 3 秒防连点冷却）
  * =================================================================== */
 const DAILY_PLAN_LIMIT = 5;
+const UNLOCK_BONUS = 10;
+// 公众号「俯仰未来」回复「旅行」返回的解锁口令（随时可增改，大小写不敏感）
+const VALID_UNLOCK_CODES = ["FYWL2026", "俯仰未来"];
 const COOLDOWN_MS = 3000;
 const QUOTA_KEY = "travel-daily-quota";
 let lastActionAt = 0;
@@ -3428,25 +3469,36 @@ function getQuota() {
   const day = todayDateStr();
   try {
     const q = JSON.parse(localStorage.getItem(QUOTA_KEY) || "null");
-    if (q && q.day === day && typeof q.used === "number") return q;
+    if (q && q.day === day && typeof q.used === "number") {
+      return { day, used: q.used, bonus: q.bonus || 0, usedCodes: Array.isArray(q.usedCodes) ? q.usedCodes : [] };
+    }
   } catch (e) {}
-  return { day, used: 0 };
+  return { day, used: 0, bonus: 0, usedCodes: [] };
+}
+function saveQuota(q) {
+  try { localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); } catch (e) {}
+  updateQuotaUI();
 }
 function consumeQuota() {
   const q = getQuota();
   q.used += 1;
-  try { localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); } catch (e) {}
-  updateQuotaUI();
+  saveQuota(q);
   return q;
 }
+function totalQuotaToday() {
+  return DAILY_PLAN_LIMIT + getQuota().bonus;
+}
 function remainingQuota() {
-  return Math.max(0, DAILY_PLAN_LIMIT - getQuota().used);
+  return Math.max(0, totalQuotaToday() - getQuota().used);
 }
 function updateQuotaUI() {
   const left = remainingQuota();
+  const total = totalQuotaToday();
   const el = document.getElementById("quotaLeft");
+  const tot = document.getElementById("quotaTotal");
   const strip = document.getElementById("quotaStrip");
   if (el) el.textContent = left;
+  if (tot) tot.textContent = total;
   if (strip) {
     strip.classList.toggle("low", left > 0 && left <= 2);
     strip.classList.toggle("zero", left === 0);
@@ -3461,10 +3513,48 @@ function checkCooldown() {
   lastActionAt = now;
   return true;
 }
-function showQuotaModal() {
+function showQuotaModal(exhausted = true) {
   const m = document.getElementById("quotaModal");
+  const title = document.getElementById("quotaModalTitle");
+  const lead = document.getElementById("quotaModalLead");
+  const msg = document.getElementById("unlockMsg");
+  const inp = document.getElementById("unlockCodeInput");
+  if (title) title.textContent = exhausted ? "今日免费规划次数已用完" : "公众号口令解锁更多次数";
+  if (lead) lead.innerHTML = exhausted
+    ? `您今日的 <b>${totalQuotaToday()} 次</b> 免费规划已用完（明日 00:00 自动恢复）。输入公众号口令可立即再增加 <b>+${UNLOCK_BONUS} 次</b> 额度。`
+    : `每位访客每日默认享有 <b>${DAILY_PLAN_LIMIT} 次</b> 免费行程规划。输入公众号口令可立即再增加 <b>+${UNLOCK_BONUS} 次</b> 额度。`;
+  if (msg) { msg.textContent = ""; msg.classList.remove("ok"); }
+  if (inp) inp.value = "";
   if (m) m.classList.add("show");
+  if (inp) setTimeout(() => inp.focus(), 80);
 }
+function redeemUnlockCode() {
+  const inp = document.getElementById("unlockCodeInput");
+  const msg = document.getElementById("unlockMsg");
+  const raw = (inp ? inp.value : "").trim();
+  const norm = raw.toUpperCase();
+  if (!norm) {
+    msg.classList.remove("ok"); msg.textContent = "请输入口令码"; return;
+  }
+  const matched = VALID_UNLOCK_CODES.find(c => c.toUpperCase() === norm);
+  if (!matched) {
+    msg.classList.remove("ok"); msg.textContent = "口令不正确，请确认公众号「俯仰未来」回复「旅行」获取的口令"; return;
+  }
+  const q = getQuota();
+  if (q.usedCodes.includes(norm)) {
+    msg.classList.remove("ok"); msg.textContent = "该口令今日已兑换过，明日可重新使用"; return;
+  }
+  q.bonus += UNLOCK_BONUS;
+  q.usedCodes.push(norm);
+  saveQuota(q);
+  msg.classList.add("ok");
+  msg.textContent = `解锁成功！今日剩余规划次数已增至 ${remainingQuota()} 次`;
+  toast(`口令解锁成功，今日额度 +${UNLOCK_BONUS} 次`);
+  setTimeout(() => document.getElementById("quotaModal").classList.remove("show"), 900);
+}
+document.getElementById("btnOpenUnlock").onclick = () => showQuotaModal(false);
+document.getElementById("btnRedeemCode").onclick = redeemUnlockCode;
+document.getElementById("unlockCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") redeemUnlockCode(); });
 document.querySelectorAll("[data-close='quotaModal']").forEach(b => b.onclick = () => document.getElementById("quotaModal").classList.remove("show"));
 document.getElementById("quotaModal").onclick = e => { if (e.target.id === "quotaModal") e.target.classList.remove("show"); };
 
