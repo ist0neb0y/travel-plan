@@ -614,6 +614,26 @@
     border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600;
     white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
   }
+  .hub-dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #64B5FF; border: 2px solid #070B14;
+    box-shadow: 0 0 0 3px rgba(100, 181, 255, .28);
+  }
+  .hub-label {
+    background: rgba(13, 20, 34, .9); color: #85C7FF;
+    border: 1px solid rgba(100, 181, 255, .42);
+    border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 600;
+    white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .4);
+  }
+  .leg-sublist {
+    margin-top: 8px; padding-top: 8px;
+    border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; color: var(--ink-2);
+  }
+  .leg-subitem { display: flex; align-items: center; gap: 6px; }
+  .leg-subdot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .leg-subdot.feeder { background: var(--gold); }
   .leg-pill-marker { cursor: pointer; transition: transform .14s ease; }
   .leg-pill-marker:hover { transform: scale(1.06); }
   .map-fallback {
@@ -1378,24 +1398,32 @@ function parseSentence(text) {
 
   // 城市
   Object.keys(CITY_DB).forEach(c => { if (text.includes(c)) r.cities.push(c); });
-  // 出发地：优先识别“从X出发”或“X出发”（排除日期/时间词），其次“X去/到/→Y”要求 X 在城市或坐标库中
-  const normCity = s => (s || "").replace(/市$/, "");
-  const isTimeWord = s => /^(?:五一|劳动节|十一|国庆|清明|端午|中秋|春节|元旦|明天|后天|周末|下周|本月|下月|月底|月初|节前|节后|早上|上午|下午|晚上|近期|计划|准备|打算)$/.test(s);
-  let m = text.match(/从\s*([一-龥]{2,5}?)\s*出发/);
-  if (m) r.origin = normCity(m[1]);
-  if (!r.origin) {
-    m = text.match(/([一-龥]{2,4}?)\s*出发/);
-    if (m && !isTimeWord(m[1])) r.origin = normCity(m[1]);
+  // 出发地：支持“从四川自贡出发”、“四川自贡出发”、“四川省自贡市去厦门”等带省名/市后缀表达
+  const normOrigin = s => (s || "")
+    .replace(/^(?:我|我们|一家人?|准备|打算|计划|想|要|打算从|准备从|想要从|从)/g, "")
+    .replace(/(?:省|市|自治区|特别行政区)$/g, "")
+    .trim();
+  const isTimeWord = s => /^(?:五一|劳动节|十一|国庆|清明|端午|中秋|春节|元旦|明天|后天|周末|下周|本月|下月|月底|月初|节前|节后|早上|上午|下午|晚上|近期|计划|准备|打算|这次|下次|寒假|暑假)$/.test(s);
+  let m = text.match(/从\s*([一-龥]{2,8}?)\s*出发/);
+  if (m) {
+    const c = normOrigin(m[1]);
+    if (c && !isTimeWord(c)) r.origin = c;
   }
   if (!r.origin) {
-    m = text.match(/([一-龥]{2,4}?)\s*[→到去]\s*[一-龥]{2,4}/);
-    const cand = m ? normCity(m[1]) : "";
-    if (cand && (CITY_DB[cand] || EXTRA_CITY_COORDS[cand])) {
-      r.origin = cand;
-      r.cities = r.cities.filter(c => c !== cand);
+    m = text.match(/([一-龥]{2,8}?)\s*出发/);
+    if (m) {
+      const c = normOrigin(m[1]);
+      if (c && !isTimeWord(c)) r.origin = c;
     }
   }
-  if (r.origin) r.cities = r.cities.filter(c => c !== r.origin);
+  if (!r.origin) {
+    m = text.match(/([一-龥]{2,8}?)\s*[→到去]\s*[一-龥]{2,4}/);
+    const cand = m ? normOrigin(m[1]) : "";
+    if (cand && (CITY_DB[cand] || EXTRA_CITY_COORDS[cand] || hasProvincePrefix(cand))) {
+      r.origin = cand;
+    }
+  }
+  if (r.origin) r.cities = r.cities.filter(c => c !== r.origin && !r.origin.endsWith(c));
 
   // 节假日关键词
   const now = new Date();
@@ -1534,7 +1562,18 @@ function renderChat() {
     renderAxis();
     document.getElementById("c_return").value = f.returnMode || "origin";
     document.getElementById("c_return").onchange = () => renderAxis();
-    document.getElementById("c_origin").oninput = () => renderAxis();
+    let originGeoTimer = null;
+    const triggerOriginGeo = val => {
+      const name = (val || "").trim();
+      if (!name || hasExactLocalCoord(name)) return;
+      clearTimeout(originGeoTimer);
+      originGeoTimer = setTimeout(async () => {
+        const loc = await resolveCityCoord(name);
+        if (loc && S.screen === "chat" && S.step === 1) renderAxis();
+      }, 350);
+    };
+    document.getElementById("c_origin").oninput = e => { renderAxis(); triggerOriginGeo(e.target.value); };
+    if (f.originCity) triggerOriginGeo(f.originCity);
     document.getElementById("c_addCustom").onclick = () => {
       const inp = document.getElementById("c_custom");
       const name = inp.value.trim();
@@ -1798,8 +1837,11 @@ function renderAxis() {
   for (let i = 0; i < cities.length - 1; i++) { cum += daysArr[i]; legPts.push({ pct: cum / scale * 100, leg: makeLeg(cities[i], cities[i + 1], legPref(S.form, cities[i], cities[i + 1])) }); }
   const showReturn = returnMode === "origin" && origin !== cities[cities.length - 1];
   if (showReturn) legPts.push({ pct: 100, leg: makeLeg(cities[cities.length - 1], origin, legPref(S.form, cities[cities.length - 1], origin)) });
-  const legLabel = l => !l || l.km === null ? "班次请自查"
-    : (l.mode === "train" ? `高铁 ${l.code} · ${l.hours}h` : `航班 ${l.code} · ${l.hours}h`);
+  const legLabel = l => {
+    if (!l || l.km === null) return "班次请自查";
+    if (l.transfer) return `经${l.transfer.hub}${l.mode === "flight" ? "转机" : "中转"} · ${l.hours}h`;
+    return l.mode === "train" ? `高铁 ${l.code} · ${l.hours}h` : `航班 ${l.code} · ${l.hours}h`;
+  };
 
   const rightCap = returnMode === "origin"
     ? (origin !== cities[cities.length - 1] ? `${origin}<small>返程</small>` : `${origin}<small>往返</small>`)
@@ -2018,12 +2060,62 @@ const EXTRA_CITY_COORDS = {
   "香港": [22.3193, 114.1694], "澳门": [22.1987, 113.5439], "台北": [25.0330, 121.5654],
   "绵阳": [31.4675, 104.6791], "宜昌": [30.6919, 111.2865], "襄阳": [32.0090, 112.1224],
 };
+/* 全国 34 省级行政区兜底坐标（极端断网时带省名出发地仍可估算里程，不至于空白） */
+const PROVINCE_COORDS = {
+  "北京": [39.9042, 116.4074], "上海": [31.2304, 121.4737], "天津": [39.0842, 117.2009], "重庆": [29.5630, 106.5516],
+  "河北": [38.0428, 114.5149], "山西": [37.8706, 112.5489], "辽宁": [41.8057, 123.4315], "吉林": [43.8171, 125.3235],
+  "黑龙江": [45.8038, 126.5350], "江苏": [32.0603, 118.7969], "浙江": [30.2741, 120.1551], "安徽": [31.8206, 117.2272],
+  "福建": [26.0745, 119.2965], "江西": [28.6829, 115.8582], "山东": [36.6512, 117.1201], "河南": [34.7466, 113.6253],
+  "湖北": [30.5928, 114.3055], "湖南": [28.2282, 112.9388], "广东": [23.1291, 113.2644], "海南": [20.0440, 110.1983],
+  "四川": [30.5728, 104.0668], "贵州": [26.6470, 106.6302], "云南": [25.0389, 102.7183], "陕西": [34.3416, 108.9398],
+  "甘肃": [36.0611, 103.8343], "青海": [36.6171, 101.7782], "台湾": [25.0330, 121.5654], "内蒙古": [40.8426, 111.7492],
+  "广西": [22.8170, 108.3665], "西藏": [29.6500, 91.1000], "宁夏": [38.4872, 106.2309], "新疆": [43.8256, 87.6168],
+  "香港": [22.3193, 114.1694], "澳门": [22.1987, 113.5439],
+};
+const PROV_PREFIX_RE = /^(黑龙江|内蒙古|宁夏|新疆|西藏|广西|北京|上海|天津|重庆|河北|山西|辽宁|吉林|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|台湾|香港|澳门)(?:省|市|自治区|特别行政区)?/;
+const hasProvincePrefix = s => PROV_PREFIX_RE.test(s || "");
+const stripProvincePrefix = s => (s || "").replace(PROV_PREFIX_RE, "").replace(/(?:市|县|区)$/, "");
+const DYNAMIC_COORDS = (() => {
+  try { return JSON.parse(localStorage.getItem("travel-geo-cache") || "{}"); } catch (e) { return {}; }
+})();
+const hasExactLocalCoord = c => {
+  const raw = (c || "").trim();
+  const k = raw.replace(/市$/, "");
+  const short = stripProvincePrefix(raw);
+  return !!(CITY_DB[k] || EXTRA_CITY_COORDS[k] || DYNAMIC_COORDS[raw] || DYNAMIC_COORDS[k] ||
+    (short && (CITY_DB[short] || EXTRA_CITY_COORDS[short] || DYNAMIC_COORDS[short])));
+};
 const coordOf = c => {
-  const k = (c || "").replace(/市$/, "");
+  const raw = (c || "").trim();
+  if (!raw) return null;
+  const k = raw.replace(/市$/, "");
   if (CITY_DB[k] && CITY_DB[k].center) return { lat: CITY_DB[k].center[0], lng: CITY_DB[k].center[1] };
   if (EXTRA_CITY_COORDS[k]) return { lat: EXTRA_CITY_COORDS[k][0], lng: EXTRA_CITY_COORDS[k][1] };
+  if (DYNAMIC_COORDS[raw] && typeof DYNAMIC_COORDS[raw].lat === "number") return DYNAMIC_COORDS[raw];
+  if (DYNAMIC_COORDS[k] && typeof DYNAMIC_COORDS[k].lat === "number") return DYNAMIC_COORDS[k];
+  const short = stripProvincePrefix(raw);
+  if (short && short !== k) {
+    if (CITY_DB[short] && CITY_DB[short].center) return { lat: CITY_DB[short].center[0], lng: CITY_DB[short].center[1] };
+    if (EXTRA_CITY_COORDS[short]) return { lat: EXTRA_CITY_COORDS[short][0], lng: EXTRA_CITY_COORDS[short][1] };
+    if (DYNAMIC_COORDS[short] && typeof DYNAMIC_COORDS[short].lat === "number") return DYNAMIC_COORDS[short];
+  }
+  const pm = raw.match(PROV_PREFIX_RE);
+  if (pm && PROVINCE_COORDS[pm[1]]) return { lat: PROVINCE_COORDS[pm[1]][0], lng: PROVINCE_COORDS[pm[1]][1] };
   return null;
 };
+async function resolveCityCoord(name) {
+  const raw = (name || "").trim();
+  if (!raw) return null;
+  if (hasExactLocalCoord(raw)) return coordOf(raw);
+  const loc = await geocodeAddress(raw);
+  if (loc) {
+    DYNAMIC_COORDS[raw] = loc;
+    const short = stripProvincePrefix(raw);
+    if (short && short.length >= 2) DYNAMIC_COORDS[short] = loc;
+    return loc;
+  }
+  return coordOf(raw);
+}
 function distKm(a, b) {
   if (!a || !b) return null;
   const R = 6371, rad = Math.PI / 180;
@@ -2037,6 +2129,46 @@ const LEG_PREF_LABEL = { auto: "自动", train: "只要高铁", flight: "只要�
 function legPref(f, from, to) {
   const k = from + "→" + to;
   return (f && f.legModes && f.legModes[k]) || (f && f.transportPref) || "auto";
+}
+/* 全国干线航空/高铁核心枢纽集合（非枢纽小城/偏远区跨远距出行自动规划「接驳 -> 枢纽中转 -> 干线」联运） */
+const MAJOR_HUBS = new Set([
+  "北京", "上海", "广州", "深圳", "成都", "重庆", "杭州", "南京", "武汉", "西安",
+  "郑州", "长沙", "厦门", "青岛", "昆明", "沈阳", "哈尔滨", "大连", "天津", "济南",
+  "福州", "南昌", "合肥", "南宁", "海口", "三亚", "贵阳", "兰州", "乌鲁木齐", "太原",
+  "呼和浩特", "长春", "宁波", "温州", "泉州", "珠海", "桂林", "丽江", "拉萨", "石家庄",
+  "烟台", "无锡", "西宁", "银川", "香港", "澳门", "台北", "东京", "大阪", "京都", "首尔", "曼谷", "新加坡", "巴黎", "巴厘岛"
+]);
+function isMajorHub(name) {
+  const raw = (name || "").trim();
+  const k = raw.replace(/市$/, "");
+  const short = stripProvincePrefix(raw);
+  return MAJOR_HUBS.has(k) || (short && MAJOR_HUBS.has(short));
+}
+function nearestHub(coord, excludeNames = []) {
+  if (!coord) return null;
+  const ex = new Set(excludeNames.map(n => (n || "").replace(/市$/, "")));
+  let best = null, bestKm = Infinity;
+  MAJOR_HUBS.forEach(hub => {
+    if (ex.has(hub)) return;
+    const hc = coordOf(hub);
+    if (!hc) return;
+    const d = distKm(coord, hc);
+    if (d !== null && d >= 25 && d < bestKm) {
+      bestKm = d;
+      best = { name: hub, coord: hc, km: d };
+    }
+  });
+  return best;
+}
+function makeFeederSeg(from, to, fc, tc, km) {
+  const h = hashRand("feeder:" + from + "→" + to);
+  if (km <= 110) {
+    const hrs = Math.round((km / 75 + 0.4) * 10) / 10;
+    return { from, to, fromCoord: fc, toCoord: tc, mode: "feeder", label: `城际/专车接驳（约 ${km}km · ${hrs}h）`, code: "接驳", km, hours: hrs };
+  }
+  const hrs = Math.round((km / 180 + 0.5) * 10) / 10;
+  const code = "C" + (6000 + Math.floor(h * 900));
+  return { from, to, fromCoord: fc, toCoord: tc, mode: "feeder", label: `动车/高铁接驳 ${code}（约 ${km}km · ${hrs}h）`, code, km, hours: hrs };
 }
 function makeLeg(from, to, pref) {
   const fc = coordOf(from), tc = coordOf(to);
@@ -2055,13 +2187,53 @@ function makeLeg(from, to, pref) {
   const hours = km === null ? null
     : mode === "train" ? Math.round((km / 250 + 1) * 10) / 10
     : Math.round((km / 800 + 2) * 10) / 10;
-  return { from, to, mode, pref: p, code, hours, km, fromCoord: fc, toCoord: tc };
+
+  // 非干线枢纽城市跨远距出行：自动规划「接驳 -> 区域枢纽中转 -> 干线」联运方案
+  let transfer = null;
+  let totalHours = hours;
+  const needHub = km !== null && ((mode === "flight" && km > 300) || (mode === "train" && km > 850));
+  if (needHub) {
+    const fromHub = isMajorHub(from), toHub = isMajorHub(to);
+    if (!fromHub && toHub) {
+      const hub = nearestHub(fc, [from, to]);
+      if (hub && hub.km < km * 0.55) {
+        const feeder = makeFeederSeg(from, hub.name, fc, hub.coord, hub.km);
+        const mainKm = distKm(hub.coord, tc);
+        const mainHrs = mode === "flight" ? Math.round((mainKm / 800 + 2) * 10) / 10 : Math.round((mainKm / 250 + 1) * 10) / 10;
+        const main = {
+          from: hub.name, to, fromCoord: hub.coord, toCoord: tc, mode, code, km: mainKm, hours: mainHrs,
+          label: mode === "flight" ? `航班 ${code}（约 ${mainHrs}h）` : `高铁 ${code}（约 ${mainHrs}h）`
+        };
+        const bufferHours = mode === "flight" ? 1.5 : 1.0;
+        totalHours = Math.round((feeder.hours + bufferHours + mainHrs) * 10) / 10;
+        transfer = { hub: hub.name, hubCoord: hub.coord, bufferHours, subLegs: [feeder, main] };
+      }
+    } else if (fromHub && !toHub) {
+      const hub = nearestHub(tc, [from, to]);
+      if (hub && hub.km < km * 0.55) {
+        const mainKm = distKm(fc, hub.coord);
+        const mainHrs = mode === "flight" ? Math.round((mainKm / 800 + 2) * 10) / 10 : Math.round((mainKm / 250 + 1) * 10) / 10;
+        const main = {
+          from, to: hub.name, fromCoord: fc, toCoord: hub.coord, mode, code, km: mainKm, hours: mainHrs,
+          label: mode === "flight" ? `航班 ${code}（约 ${mainHrs}h）` : `高铁 ${code}（约 ${mainHrs}h）`
+        };
+        const feeder = makeFeederSeg(hub.name, to, hub.coord, tc, hub.km);
+        const bufferHours = mode === "flight" ? 1.5 : 1.0;
+        totalHours = Math.round((mainHrs + bufferHours + feeder.hours) * 10) / 10;
+        transfer = { hub: hub.name, hubCoord: hub.coord, bufferHours, subLegs: [main, feeder] };
+      }
+    }
+  }
+  return { from, to, mode, pref: p, code, hours: totalHours, km, fromCoord: fc, toCoord: tc, transfer };
 }
 /* 城际交通段公共文案（引擎 / 时间轴 / 交通弹窗共用） */
 function legTextOf(leg) {
-  return !leg || leg.km === null
-    ? "高铁/航班（班次请自行查询）"
-    : leg.mode === "train" ? `高铁 ${leg.code}（约 ${leg.hours}h）` : `航班 ${leg.code}（约 ${leg.hours}h）`;
+  if (!leg || leg.km === null) return "高铁/航班（班次请自行查询）";
+  if (leg.transfer) {
+    const [s1, s2] = leg.transfer.subLegs;
+    return `经${leg.transfer.hub}中转（全程约 ${leg.hours}h）：${s1.from}→${s1.to} ${s1.label} → 枢纽换乘预留 ${leg.transfer.bufferHours}h → ${s2.from}→${s2.to} ${s2.label}`;
+  }
+  return leg.mode === "train" ? `高铁 ${leg.code}（约 ${leg.hours}h）` : `航班 ${leg.code}（约 ${leg.hours}h）`;
 }
 /* 按城市序列 + 交通偏好构建完整 legs（去程 / 城市间 / 返程） */
 function buildLegs(f, cities, legHints = {}) {
@@ -2242,6 +2414,12 @@ async function generatePlan(f) {
   }
 
   try {
+
+  /* ============ 确保陌生出发地与目的地坐标解析完成 ============ */
+  const needGeo = [f.originCity, ...cities].filter(c => c && !hasExactLocalCoord(c));
+  if (needGeo.length) {
+    await Promise.all([...new Set(needGeo)].map(c => resolveCityCoord(c).catch(() => null)));
+  }
 
   /* ============ 城际交通段（去程 / 城市间 / 返程），含车次航班 ============ */
   const legs = buildLegs(f, cities, legHints);
@@ -2798,14 +2976,23 @@ function openLegModal() {
     list.innerHTML = legs.map(l => {
       const key = l.from + "→" + l.to;
       const cur = f.legModes[key] || "auto";
-      const decided = l.mode === "train" ? `🚄 高铁 ${l.code}（约 ${l.hours}h）` : `✈️ 航班 ${l.code}（约 ${l.hours}h）`;
+      const decided = l.transfer
+        ? `经 ${l.transfer.hub} 枢纽中转（全程约 ${l.hours}h）`
+        : (l.mode === "train" ? `高铁 ${l.code}（约 ${l.hours}h）` : `航班 ${l.code}（约 ${l.hours}h）`);
+      const subHtml = l.transfer ? `<div class="leg-sublist">
+        ${l.transfer.subLegs.map((s, idx) =>
+          `<div class="leg-subitem"><span class="leg-subdot ${s.mode === "feeder" ? "feeder" : ""}"></span><span>第 ${idx + 1} 段：${s.from} → ${s.to} · ${s.label}</span></div>`
+        ).join("")}
+        <div class="leg-subitem"><span class="leg-subdot" style="background:var(--ink-3)"></span><span>建议在 ${l.transfer.hub} 枢纽预留约 ${l.transfer.bufferHours}h 换乘时间</span></div>
+      </div>` : "";
       return `<div class="leg-row" data-key="${key}">
-        <div class="leg-top"><span>${l.from} → ${l.to}</span><span class="leg-km">约 ${l.km} km</span></div>
+        <div class="leg-top"><span>${l.from} → ${l.to}</span><span class="leg-km">直线约 ${l.km} km</span></div>
         <div class="leg-opts">
           ${[["auto", "自动"], ["train", "只要高铁"], ["flight", "只要航班"]].map(([v, t]) =>
             `<button type="button" class="leg-opt ${v === cur ? "active" : ""}" data-v="${v}">${t}</button>`).join("")}
         </div>
         <div class="leg-state">当前：${decided}${cur === "auto" ? `（全局偏好：${LEG_PREF_LABEL[f.transportPref] || "自动"}）` : ""}</div>
+        ${subHtml}
       </div>`;
     }).join("");
   }
@@ -2942,9 +3129,48 @@ function renderMapPlan() {
     }
   });
 
-  // 城际交通弧线 + 可点击车次胶囊标签
-  (p.legs || []).forEach((leg, i) => {
+  // 城际交通弧线 + 可点击车次胶囊标签（支持非枢纽城市多段中转联运轨迹）
+  const drawnHubs = new Set();
+  (p.legs || []).forEach(leg => {
     if (!leg.fromCoord || !leg.toCoord) return;
+    if (leg.transfer) {
+      const { hub, hubCoord, subLegs } = leg.transfer;
+      if (!drawnHubs.has(hub)) {
+        drawnHubs.add(hub);
+        const hPos = [hubCoord.lat, hubCoord.lng];
+        L.marker(hPos, {
+          icon: L.divIcon({ className: "", html: `<div class="hub-dot"></div>`, iconSize: [11, 11], iconAnchor: [5.5, 5.5] })
+        }).addTo(markerLayer);
+        L.marker(hPos, {
+          icon: L.divIcon({ className: "", html: `<div class="hub-label">${hub} · 中转</div>`, iconSize: [86, 22], iconAnchor: [-9, 11] })
+        }).addTo(legLabelLayer);
+        allPts.push(hPos);
+      }
+      subLegs.forEach(s => {
+        const isFeeder = s.mode === "feeder";
+        const isFlight = s.mode === "flight";
+        const arc = arcPath(s.fromCoord, s.toCoord, isFeeder ? 0.12 : (isFlight ? 0.18 : 0.14));
+        L.polyline(arc.pts, {
+          color: isFeeder ? "#E8B268" : (isFlight ? "#64B5FF" : "#52C49A"),
+          weight: isFeeder ? 2.4 : 2.6,
+          opacity: 0.9,
+          dashArray: isFlight ? "9 7" : (isFeeder ? "4 5" : null)
+        }).addTo(polylineLayer);
+        if (!isFeeder) {
+          const text = `${isFlight ? "航班" : "高铁"} ${s.code} 约${s.hours}h`;
+          const lbl = legLabelSVG(text);
+          const lblIcon = L.divIcon({
+            className: "leg-pill-marker",
+            html: `<img src="${lbl.uri}" width="${lbl.w}" height="${lbl.h}" style="display:block;">`,
+            iconSize: [lbl.w, lbl.h],
+            iconAnchor: [lbl.w / 2, lbl.h / 2]
+          });
+          L.marker([arc.apex.lat, arc.apex.lng], { icon: lblIcon }).on("click", () => openLegModal()).addTo(legLabelLayer);
+        }
+        allPts.push([s.fromCoord.lat, s.fromCoord.lng], [s.toCoord.lat, s.toCoord.lng]);
+      });
+      return;
+    }
     const a = leg.fromCoord, b = leg.toCoord;
     const arc = arcPath(a, b, leg.mode === "flight" ? 0.20 : 0.15);
     const isFlight = leg.mode === "flight";
@@ -3200,29 +3426,57 @@ async function fetchAiLeg(from, to) {
   return await r.json();
 }
 
-// 远程地理编码（带 localStorage 缓存）
+// 远程地理编码（缓存 -> 后端腾讯代理 -> 免 Key OpenStreetMap Nominatim 兜底）
 const GEO_CACHE_KEY = "travel-geo-cache";
 async function geocodeAddress(address) {
-  if (!address) return null;
+  const q = (address || "").trim();
+  if (!q) return null;
   let cache = {};
   try { cache = JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); } catch (e) {}
-  if (cache[address] && typeof cache[address].lat === "number") return cache[address];
-  if (!API_BASE || API_BASE.includes("xxxx")) return null;
-  try {
-    const r = await fetch(`${API_BASE}/api/geocode?address=${encodeURIComponent(address)}`);
-    if (!r.ok) return null;
-    const data = await r.json();
-    if (typeof data.lat === "number" && typeof data.lng === "number") {
-      const loc = { lat: data.lat, lng: data.lng };
-      cache[address] = loc;
-      try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
-      return loc;
-    }
-    return null;
-  } catch (e) {
-    console.warn(`geocode failed for ${address}:`, e.message);
-    return null;
+  if (cache[q] && typeof cache[q].lat === "number") return cache[q];
+
+  const saveLoc = loc => {
+    if (!loc || typeof loc.lat !== "number" || typeof loc.lng !== "number") return null;
+    cache[q] = loc;
+    DYNAMIC_COORDS[q] = loc;
+    try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+    return loc;
+  };
+
+  // 1. 优先尝试自有后端地理编码代理（3.5 秒超时，避免隧道离线拖慢）
+  if (API_BASE && !API_BASE.includes("xxxx")) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3500);
+      const r = await fetch(`${API_BASE}/api/geocode?address=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (r.ok) {
+        const data = await r.json();
+        if (typeof data.lat === "number" && typeof data.lng === "number") {
+          return saveLoc({ lat: data.lat, lng: data.lng });
+        }
+      }
+    } catch (e) {}
   }
+
+  // 2. 免 Key 公共地理编码兜底（OpenStreetMap Nominatim，支持中国任意地级市/县级市）
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6000);
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-CN&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(t);
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr[0]) {
+        const lat = parseFloat(arr[0].lat), lng = parseFloat(arr[0].lon);
+        if (!isNaN(lat) && !isNaN(lng)) return saveLoc({ lat, lng });
+      }
+    }
+  } catch (e) {
+    console.warn(`nominatim geocode failed for ${q}:`, e.message);
+  }
+  return null;
 }
 
 document.getElementById("btnStart").onclick = async () => {
