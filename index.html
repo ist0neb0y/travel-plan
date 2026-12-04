@@ -3,278 +3,948 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>旅行规划管家 · M1</title>
+<title>旅行规划管家 · Obsidian Atlas</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif; background: #f3f5f9; color: #1f2937; }
-  body { display: flex; flex-direction: column; overflow: hidden; }
-  button { font-family: inherit; }
+  :root {
+    color-scheme: dark;
 
-  /* ===== 通用 ===== */
-  .btn { border: none; cursor: pointer; border-radius: 8px; font-size: 13px; padding: 8px 14px; transition: filter .15s, transform .05s; }
-  .btn:active { transform: scale(.97); }
-  .btn-primary { background: #2563eb; color: #fff; font-weight: 600; }
-  .btn-primary:hover { filter: brightness(1.1); }
-  .btn-ghost { background: #eef2ff; color: #1d4ed8; border: 1px solid #c7d2fe; }
-  .btn-ghost:hover { background: #e0e7ff; }
-  .btn-text { background: none; color: #6b7280; border: none; cursor: pointer; font-size: 13px; padding: 6px 10px; }
-  .btn-text:hover { color: #1d4ed8; }
-  .screen { flex: 1; min-height: 0; display: none; }
+    /* 深空星图色板：Obsidian Atlas（克制深邃 + 单一冰川蓝主光 + 星轨暖金点缀） */
+    --bg-canvas: #070B14;
+    --bg-elevated: #0D1422;
+    --bg-surface: rgba(14, 21, 36, 0.78);
+    --bg-surface-strong: rgba(15, 23, 40, 0.90);
+    --bg-subtle: rgba(148, 184, 232, 0.06);
+    --bg-hover: rgba(148, 184, 232, 0.11);
+
+    --border: rgba(148, 184, 232, 0.14);
+    --border-subtle: rgba(148, 184, 232, 0.08);
+    --border-strong: rgba(148, 184, 232, 0.25);
+
+    --ink-1: #F1F5FB;
+    --ink-2: #9AA8BE;
+    --ink-3: #64748B;
+
+    --accent: #64B5FF;
+    --accent-solid: #2E7FD9;
+    --accent-hover: #85C7FF;
+    --accent-soft: rgba(100, 181, 255, 0.12);
+    --accent-border: rgba(100, 181, 255, 0.36);
+
+    --gold: #E8B268;
+    --gold-soft: rgba(232, 178, 104, 0.11);
+    --gold-border: rgba(232, 178, 104, 0.30);
+
+    --sage: #52C49A;
+    --sage-soft: rgba(82, 196, 154, 0.11);
+    --sage-border: rgba(82, 196, 154, 0.28);
+
+    --danger: #F07178;
+
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    --radius-sm: 9px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+
+    --shadow-xs: 0 2px 6px rgba(0, 0, 0, .28);
+    --shadow-sm: 0 6px 20px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .04);
+    --shadow-md: 0 16px 44px rgba(0, 0, 0, .52), inset 0 1px 0 rgba(255, 255, 255, .06);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, .68), inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--ink-1);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  button, input, select, textarea { font-family: inherit; }
+
+  /* 统一线性 SVG 图标 */
+  .ico {
+    width: 15px; height: 15px;
+    display: inline-block; flex-shrink: 0;
+    vertical-align: -2.5px;
+    stroke: currentColor; fill: none;
+    stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .ico-sm { width: 13.5px; height: 13.5px; }
+  .ico-lg { width: 18px; height: 18px; }
+
+  /* 深空极简滚动条 */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 184, 232, .18); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 184, 232, .34); }
+
+  /* ===== 通用按钮 ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid transparent; cursor: pointer;
+    border-radius: var(--radius-sm); font-size: 13px; font-weight: 500;
+    padding: 8px 14px; line-height: 1.2;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .08s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(180deg, #3B8EE6 0%, #246BC0 100%);
+    color: #fff; font-weight: 600;
+    border-color: rgba(133, 199, 255, .38);
+    box-shadow: 0 2px 12px rgba(46, 127, 217, .35), inset 0 1px 0 rgba(255, 255, 255, .22);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+    box-shadow: 0 4px 18px rgba(100, 181, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .28);
+  }
+  .btn-ghost {
+    background: var(--bg-subtle); color: var(--ink-1);
+    border-color: var(--border-strong);
+  }
+  .btn-ghost:hover:not(:disabled) { background: var(--bg-hover); border-color: rgba(148, 184, 232, .42); }
+  .btn-text {
+    background: none; color: var(--ink-2); border: none;
+    cursor: pointer; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm);
+  }
+  .btn-text:hover { background: var(--bg-subtle); color: var(--ink-1); }
+
+  .screen { flex: 1; min-height: 0; display: none; position: relative; }
   .screen.active { display: flex; flex-direction: column; }
 
-  /* ===== 顶栏 ===== */
-  header { height: 56px; flex: 0 0 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: linear-gradient(90deg, #1d4ed8, #3b82f6); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 20; }
-  header .brand { font-size: 17px; font-weight: 600; letter-spacing: .5px; display: flex; align-items: center; gap: 8px; }
-  header .brand small { font-weight: 400; font-size: 12px; opacity: .8; }
-  header .actions { display: flex; gap: 8px; align-items: center; }
-  .btn-head { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.4); }
-  .btn-head:hover { background: rgba(255,255,255,.3); }
+  /* ===== 顶栏（深空毛玻璃驾驶舱顶栏） ===== */
+  header {
+    height: 56px; flex: 0 0 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px;
+    background: rgba(7, 11, 20, .82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: var(--ink-1);
+    border-bottom: 1px solid var(--border);
+    z-index: 30;
+  }
+  header .brand {
+    font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+  }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, rgba(100, 181, 255, .22), rgba(46, 127, 217, .42));
+    border: 1px solid var(--accent-border);
+    color: var(--accent-hover);
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 16px rgba(100, 181, 255, .24);
+    flex-shrink: 0;
+  }
+  .brand-sep { width: 1px; height: 14px; background: var(--border-strong); flex-shrink: 0; }
+  header .brand small {
+    font-weight: 400; font-size: 12.5px; color: var(--ink-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  header .actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .btn-head {
+    background: transparent; color: var(--ink-2);
+    border: 1px solid transparent;
+    padding: 6px 11px; font-size: 12.5px; font-weight: 500;
+    border-radius: var(--radius-sm);
+  }
+  .btn-head:hover:not(:disabled) {
+    background: var(--bg-subtle); color: var(--ink-1); border-color: var(--border);
+  }
+  .btn-head-accent {
+    background: var(--accent-soft); color: var(--accent-hover);
+    border-color: var(--accent-border); font-weight: 600;
+  }
+  .btn-head-accent:hover:not(:disabled) {
+    background: rgba(100, 181, 255, .20); border-color: var(--accent); color: #fff;
+  }
 
-  /* ===== 欢迎页 ===== */
-  #screen-welcome { align-items: center; justify-content: center; background: radial-gradient(1200px 500px at 50% -10%, #dbeafe 0%, #f3f5f9 60%); }
-  .hero { width: 640px; max-width: 92vw; text-align: center; }
-  .hero h1 { font-size: 30px; font-weight: 700; color: #111827; margin-bottom: 6px; }
-  .hero .sub { color: #6b7280; font-size: 14px; margin-bottom: 26px; }
-  .ask-box { background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(37,99,235,.12); padding: 20px; text-align: left; }
-  .ask-input { display: flex; gap: 10px; }
-  .ask-input textarea { flex: 1; border: 1px solid #d1d5db; border-radius: 12px; padding: 14px 16px; font-size: 15px; font-family: inherit; resize: none; height: 88px; outline: none; line-height: 1.6; transition: border-color .15s; }
-  .ask-input textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
-  .ask-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
-  .examples { display: flex; gap: 6px; flex-wrap: wrap; }
-  .example-chip { border: 1px dashed #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
-  .example-chip:hover { background: #dbeafe; }
-  .btn-go { background: linear-gradient(90deg,#2563eb,#3b82f6); color: #fff; font-size: 15px; font-weight: 600; padding: 12px 26px; border-radius: 12px; border: none; cursor: pointer; white-space: nowrap; }
-  .btn-go:hover { filter: brightness(1.08); }
-  .feature-row { display: flex; gap: 12px; margin-top: 26px; justify-content: center; flex-wrap: wrap; }
-  .feature { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 18px; font-size: 13px; color: #374151; display: flex; align-items: center; gap: 8px; }
-  .feature b { font-size: 18px; }
+  /* ===== 欢迎页（经纬航线星图 + 鼠标追光玻璃框） ===== */
+  #screen-welcome {
+    align-items: center; justify-content: center;
+    padding: 32px 20px 48px;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 480px at 50% -6%, rgba(56, 139, 253, .16) 0%, rgba(7, 11, 20, 0) 68%),
+      radial-gradient(600px 360px at 85% 92%, rgba(232, 178, 104, .07) 0%, rgba(7, 11, 20, 0) 65%),
+      var(--bg-canvas);
+  }
+  .atlas-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: .9;
+  }
+  .atlas-arc-flow {
+    stroke-dasharray: 120 560;
+    stroke-dashoffset: 680;
+    animation: arcFlow 9s linear infinite;
+  }
+  .atlas-arc-flow.delay { animation-delay: -4.2s; animation-duration: 11s; }
+  @keyframes arcFlow {
+    from { stroke-dashoffset: 680; }
+    to { stroke-dashoffset: 0; }
+  }
+  .hero { width: 680px; max-width: 100%; text-align: center; position: relative; z-index: 2; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 13px; border-radius: var(--radius-pill);
+    background: rgba(14, 21, 36, .72);
+    border: 1px solid var(--border-strong);
+    color: var(--accent); font-size: 12px; font-weight: 500;
+    letter-spacing: .06em; margin-bottom: 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 24px rgba(100, 181, 255, .10);
+  }
+  .hero h1 {
+    font-size: 36px; font-weight: 700;
+    letter-spacing: -.03em; line-height: 1.22; margin-bottom: 12px;
+    background: linear-gradient(180deg, #FFFFFF 15%, #B9D4F5 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero .sub {
+    color: var(--ink-2); font-size: 14.5px; line-height: 1.65;
+    margin-bottom: 32px; letter-spacing: .02em;
+  }
+  .ask-box {
+    --mx: 50%; --my: 50%;
+    position: relative;
+    background: var(--bg-surface);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 20px 22px; text-align: left;
+    transition: border-color .22s ease, box-shadow .22s ease;
+    overflow: hidden;
+  }
+  .ask-box::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(360px circle at var(--mx) var(--my), rgba(100, 181, 255, .13), transparent 62%);
+    opacity: 0; transition: opacity .25s ease;
+  }
+  .ask-box:hover::before, .ask-box:focus-within::before { opacity: 1; }
+  .ask-box:focus-within {
+    border-color: var(--accent-border);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .58), 0 0 0 1px rgba(100, 181, 255, .25), 0 0 36px rgba(100, 181, 255, .12);
+  }
+  .ask-input { display: flex; gap: 10px; position: relative; z-index: 1; }
+  .ask-input textarea {
+    flex: 1; border: none; background: transparent;
+    padding: 4px 2px; font-size: 15px; color: var(--ink-1);
+    resize: none; height: 96px; outline: none; line-height: 1.72;
+  }
+  .ask-input textarea::placeholder { color: var(--ink-3); }
+  .ask-foot {
+    position: relative; z-index: 1;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+    gap: 12px; flex-wrap: wrap;
+  }
+  .examples { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+  .example-chip {
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .03);
+    color: var(--ink-2); border-radius: var(--radius-pill);
+    padding: 5px 12px; font-size: 12px; cursor: pointer;
+    transition: background-color .16s, border-color .16s, color .16s;
+  }
+  .example-chip:hover {
+    background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hover);
+  }
+  .btn-go {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(180deg, #3B8EE6 0%, #246BC0 100%);
+    color: #fff; font-size: 14px; font-weight: 600;
+    padding: 10px 22px; border-radius: 10px;
+    border: 1px solid rgba(133, 199, 255, .42);
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 4px 18px rgba(46, 127, 217, .40), inset 0 1px 0 rgba(255, 255, 255, .24);
+    transition: filter .16s ease, box-shadow .16s ease, transform .08s ease;
+  }
+  .btn-go:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 6px 24px rgba(100, 181, 255, .48); }
+  .btn-go:active { transform: scale(.98); }
 
-  /* ===== 对话页 ===== */
-  #screen-chat { align-items: center; overflow-y: auto; padding: 24px 16px 40px; }
-  .chat-wrap { width: 640px; max-width: 94vw; }
-  .step-dots { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: #6b7280; font-size: 13px; }
-  .step-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; }
-  .step-dots .dot.on { background: #2563eb; }
-  .step-dots .labels { margin-left: 6px; }
-  .ai-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.07); padding: 20px 22px; }
-  .ai-head { display: flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; margin-bottom: 10px; }
-  .ai-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#3b82f6,#8b5cf6); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
-  .ai-say { font-size: 14.5px; line-height: 1.8; color: #111827; margin-bottom: 14px; }
-  .ai-say b { color: #1d4ed8; }
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .feature-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    margin-top: 26px;
+  }
+  .feature {
+    background: rgba(14, 21, 36, .62);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 13px 12px; font-size: 12.5px; color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    font-weight: 500;
+    transition: border-color .18s, color .18s, background-color .18s;
+  }
+  .feature:hover { border-color: var(--accent-border); color: var(--ink-1); background: rgba(18, 28, 48, .78); }
+  .feature .ico { color: var(--accent); }
+
+  /* ===== 对话页（3 步发光节点轨 + 深玻璃表单） ===== */
+  #screen-chat {
+    align-items: center; overflow-y: auto; padding: 28px 20px 48px;
+    background:
+      radial-gradient(820px 360px at 50% -10%, rgba(56, 139, 253, .12) 0%, rgba(7, 11, 20, 0) 70%),
+      var(--bg-canvas);
+  }
+  .chat-wrap { width: 680px; max-width: 100%; }
+  .step-dots {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 18px; color: var(--ink-3); font-size: 12.5px;
+  }
+  .step-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 12px 5px 7px; border-radius: var(--radius-pill);
+    background: transparent; color: var(--ink-3); font-weight: 500;
+    border: 1px solid transparent;
+    transition: background-color .16s, color .16s, border-color .16s;
+  }
+  .step-pill .step-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--bg-subtle); border: 1px solid var(--border); color: var(--ink-3);
+    font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-pill.done .step-num { background: var(--sage-soft); border-color: var(--sage-border); color: var(--sage); }
+  .step-pill.done { color: var(--ink-2); }
+  .step-pill.active {
+    background: var(--bg-surface); color: var(--ink-1);
+    border-color: var(--accent-border);
+    box-shadow: 0 0 20px rgba(100, 181, 255, .12);
+  }
+  .step-pill.active .step-num {
+    background: var(--accent); border-color: var(--accent); color: #070B14; font-weight: 700;
+  }
+  .step-line { flex: 1; height: 1px; background: var(--border); max-width: 48px; }
+
+  .ai-card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 24px 26px;
+  }
+  .ai-head {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--ink-3); font-size: 12px; margin-bottom: 12px;
+  }
+  .ai-avatar {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid var(--accent-border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ai-say {
+    font-size: 14.5px; line-height: 1.75; color: var(--ink-1);
+    margin-bottom: 18px; padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .ai-say b { color: var(--accent-hover); font-weight: 600; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
   .field.full { grid-column: 1 / -1; }
-  .field label { font-size: 12px; color: #6b7280; }
-  .field input, .field select, .field textarea { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; background: #fff; outline: none; transition: border-color .15s; }
-  .field input:focus, .field select:focus, .field textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+  .field label { font-size: 12px; font-weight: 500; color: var(--ink-2); letter-spacing: .01em; }
+  .field input, .field select, .field textarea {
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 8px 11px; font-size: 13.5px; color: var(--ink-1);
+    background: rgba(7, 11, 20, .65); outline: none;
+    transition: border-color .15s, box-shadow .15s, background-color .15s;
+  }
+  .field select option { background: #0E1524; color: #F1F5FB; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent); background: rgba(7, 11, 20, .9);
+    box-shadow: 0 0 0 3px rgba(100, 181, 255, .15);
+  }
   .date-range { display: flex; align-items: center; gap: 8px; }
-  .date-range input { flex: 1; }
-  .day-count { font-size: 12px; color: #1d4ed8; white-space: nowrap; font-weight: 600; }
+  .date-range input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+  .day-count {
+    font-size: 12px; color: var(--accent-hover); background: var(--accent-soft);
+    border: 1px solid var(--accent-border); border-radius: var(--radius-pill);
+    padding: 3px 10px; white-space: nowrap; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
   .city-picker { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; user-select: none; }
-  .chip.active { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; font-weight: 600; }
+  .chip {
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .03);
+    color: var(--ink-2); border-radius: var(--radius-pill);
+    padding: 5px 12px; font-size: 12.5px; cursor: pointer; user-select: none;
+    transition: background-color .14s, border-color .14s, color .14s;
+  }
+  .chip:hover { border-color: var(--border-strong); color: var(--ink-1); background: var(--bg-subtle); }
+  .chip.active {
+    background: var(--accent-soft); border-color: var(--accent);
+    color: var(--accent-hover); font-weight: 600;
+  }
   .chip .ord { display: inline-block; min-width: 14px; font-weight: 700; }
-  .season-hint { font-size: 12px; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; display: none; }
+  .season-hint {
+    font-size: 12.5px; padding: 10px 12px; border-radius: var(--radius-sm);
+    background: var(--gold-soft); color: var(--gold);
+    border: 1px solid var(--gold-border); display: none; line-height: 1.6;
+  }
   .season-hint.show { display: block; }
   .sel-list { display: flex; flex-direction: column; gap: 6px; }
-  .sel-item { display: flex; align-items: center; gap: 8px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
-  .sel-item .no { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; background: #2563eb; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-  .sel-item .tag-main { font-size: 11px; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 4px; padding: 0 5px; }
-  .sel-item .tag-custom { font-size: 11px; color: #b45309; border: 1px solid #fde68a; background: #fffbeb; border-radius: 4px; padding: 0 5px; }
+  .sel-item {
+    display: flex; align-items: center; gap: 9px;
+    border: 1px solid var(--accent-border); background: rgba(100, 181, 255, .08);
+    border-radius: var(--radius-sm); padding: 7px 11px; font-size: 13px; color: var(--ink-1);
+  }
+  .sel-item .no {
+    flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); color: #070B14; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .sel-item .tag-main {
+    font-size: 11px; color: var(--accent-hover);
+    background: rgba(7, 11, 20, .55); border: 1px solid var(--accent-border);
+    border-radius: 4px; padding: 1px 6px;
+  }
+  .sel-item .tag-custom {
+    font-size: 11px; color: var(--gold);
+    border: 1px solid var(--gold-border); background: var(--gold-soft);
+    border-radius: 4px; padding: 1px 6px;
+  }
   .sel-item .ops { margin-left: auto; display: flex; gap: 2px; }
-  .sel-item .ops button { border: none; background: none; cursor: pointer; color: #6b7280; font-size: 13px; padding: 2px 6px; border-radius: 4px; }
-  .sel-item .ops button:hover:not(:disabled) { background: #dbeafe; color: #1d4ed8; }
-  .sel-item .ops button:disabled { opacity: .3; cursor: default; }
-  .sel-empty { font-size: 12px; color: #9ca3af; padding: 6px 2px; }
-  .field-hint { font-size: 11px; color: #9ca3af; margin-top: 4px; line-height: 1.5; }
-  /* 行程时间轴（Step 1 可拖动天数分配） */
-  .tl-wrap { margin-top: 4px; }
-  .tl-bar { display: flex; align-items: stretch; height: 52px; }
-  .tl-cap { flex: 0 0 46px; background: #e5e7eb; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: #4b5563; line-height: 1.35; text-align: center; padding: 0 2px; overflow: hidden; }
-  .tl-cap small { font-size: 10px; color: #9ca3af; }
-  .tl-track { flex: 1; position: relative; margin: 0 5px; }
-  .tl-seg { position: absolute; top: 0; bottom: 0; border-radius: 8px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: left .08s, width .08s; }
-  .tl-seg .nm { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
-  .tl-seg .dt { font-size: 10px; opacity: .85; white-space: nowrap; margin-top: 1px; }
-  .tl-handle { position: absolute; top: 7px; bottom: 7px; width: 14px; margin-left: -7px; cursor: ew-resize; background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; z-index: 3; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); touch-action: none; user-select: none; }
-  .tl-handle::before { content: ""; width: 4px; height: 16px; border-left: 2px dotted #94a3b8; border-right: 2px dotted #94a3b8; }
-  .tl-handle:hover, .tl-handle:focus-visible { border-color: #2563eb; outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
-  .tl-handle.total { background: #eff6ff; border-color: #93c5fd; }
-  .tl-tip { position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); background: #1f2937; color: #fff; font-size: 11.5px; padding: 4px 11px; border-radius: 999px; white-space: nowrap; z-index: 6; pointer-events: none; }
-  .tl-legs-row { display: flex; align-items: flex-start; margin-top: 5px; min-height: 15px; }
-  .tl-legs-spacer { flex: 0 0 46px; }
-  .tl-legs-track { flex: 1; position: relative; margin: 0 5px; height: 15px; }
-  .tl-leg { position: absolute; top: 0; transform: translateX(-50%); font-size: 10.5px; color: #475569; white-space: nowrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 0 7px; line-height: 15px; }
-  .tl-warn { font-size: 11.5px; color: #b45309; margin-top: 5px; }
-  .people-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .stepper { display: flex; align-items: center; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
-  .stepper button { width: 34px; height: 36px; border: none; background: #f3f4f6; font-size: 16px; cursor: pointer; color: #374151; }
-  .stepper button:hover { background: #e5e7eb; }
-  .stepper .val { flex: 1; text-align: center; font-size: 14px; font-weight: 600; }
-  .budget-opts { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
-  .budget-opt { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; font-size: 13px; background: #fff; }
-  .budget-opt small { display: block; color: #9ca3af; font-size: 11px; margin-top: 3px; }
-  .budget-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
-  .pace-opts { display: flex; gap: 8px; }
-  .pace-opt { flex: 1; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px; text-align: center; font-size: 13px; cursor: pointer; background: #fff; }
-  .pace-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
-  .collapsible { margin-top: 10px; }
-  .collapsible summary { font-size: 12.5px; color: #6b7280; cursor: pointer; user-select: none; }
-  .collapsible textarea { width: 100%; margin-top: 6px; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; resize: vertical; min-height: 54px; outline: none; }
-  .chat-nav { display: flex; justify-content: space-between; margin-top: 16px; }
+  .sel-item .ops button {
+    border: none; background: none; cursor: pointer;
+    color: var(--ink-2); font-size: 13px; padding: 3px 7px; border-radius: 5px;
+  }
+  .sel-item .ops button:hover:not(:disabled) { background: rgba(100, 181, 255, .16); color: var(--accent-hover); }
+  .sel-item .ops button:disabled { opacity: .28; cursor: default; }
+  .sel-empty { font-size: 12.5px; color: var(--ink-3); padding: 8px 2px; }
+  .field-hint { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.55; }
+
+  /* 行程时间轴（Step 1 深空发光时间轨） */
+  .tl-wrap { margin-top: 2px; }
+  .tl-bar { display: flex; align-items: stretch; height: 56px; }
+  .tl-cap {
+    flex: 0 0 52px; background: rgba(255, 255, 255, .04); border: 1px solid var(--border);
+    border-radius: 10px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 11.5px; font-weight: 500; color: var(--ink-2);
+    line-height: 1.35; text-align: center; padding: 0 3px; overflow: hidden;
+  }
+  .tl-cap small { font-size: 10px; color: var(--ink-3); font-weight: 400; }
+  .tl-track { flex: 1; position: relative; margin: 0 6px; }
+  .tl-seg {
+    position: absolute; top: 0; bottom: 0; border-radius: 10px; color: #070B14;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; transition: left .08s, width .08s;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 16px rgba(0, 0, 0, .35);
+  }
+  .tl-seg .nm { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .tl-seg .dt { font-size: 10.5px; opacity: .78; font-weight: 600; white-space: nowrap; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .tl-handle {
+    position: absolute; top: 8px; bottom: 8px; width: 14px; margin-left: -7px;
+    cursor: ew-resize; background: #141E33; border: 1px solid var(--accent-border);
+    border-radius: 7px; z-index: 3; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .5); touch-action: none; user-select: none;
+  }
+  .tl-handle::before { content: ""; width: 4px; height: 14px; border-left: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); }
+  .tl-handle:hover, .tl-handle:focus-visible { border-color: var(--accent-hover); outline: none; box-shadow: 0 0 0 3px rgba(100, 181, 255, .25); }
+  .tl-handle.total { background: rgba(100, 181, 255, .18); border-color: var(--accent); }
+  .tl-tip {
+    position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%);
+    background: #F1F5FB; color: #070B14; font-size: 11.5px; font-weight: 600;
+    padding: 4px 11px; border-radius: var(--radius-pill); white-space: nowrap; z-index: 6; pointer-events: none;
+  }
+  .tl-legs-row { display: flex; align-items: flex-start; margin-top: 8px; min-height: 20px; }
+  .tl-legs-spacer { flex: 0 0 52px; }
+  .tl-legs-track { flex: 1; position: relative; margin: 0 6px; height: 20px; }
+  .tl-leg {
+    position: absolute; top: 0; transform: translateX(-50%);
+    font-size: 10.5px; color: var(--ink-2); white-space: nowrap;
+    background: rgba(14, 21, 36, .9); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill); padding: 1px 9px; line-height: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tl-warn { font-size: 12px; color: var(--gold); margin-top: 6px; }
+
+  .people-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .stepper {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: rgba(7, 11, 20, .65); overflow: hidden;
+  }
+  .stepper button {
+    width: 36px; height: 38px; border: none; background: rgba(255, 255, 255, .04);
+    font-size: 16px; cursor: pointer; color: var(--ink-2);
+    transition: background-color .14s, color .14s;
+  }
+  .stepper button:hover { background: var(--bg-hover); color: var(--ink-1); }
+  .stepper .val { flex: 1; text-align: center; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .budget-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .budget-opt {
+    border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 11px 8px; text-align: center; cursor: pointer;
+    font-size: 13.5px; font-weight: 500; background: rgba(7, 11, 20, .55); color: var(--ink-1);
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  .budget-opt:hover { border-color: rgba(148, 184, 232, .45); }
+  .budget-opt small { display: block; color: var(--ink-3); font-size: 11px; margin-top: 3px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .budget-opt.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+  .budget-opt.active small { color: var(--accent-hover); opacity: .82; }
+
+  .pace-opts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pace-opt {
+    flex: 1; min-width: 100px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 9px 10px; text-align: center; font-size: 13px; cursor: pointer;
+    background: rgba(7, 11, 20, .55); color: var(--ink-2);
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  .pace-opt:hover { border-color: rgba(148, 184, 232, .45); color: var(--ink-1); }
+  .pace-opt.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+
+  .collapsible { margin-top: 4px; }
+  .collapsible summary { font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none; font-weight: 500; }
+  .collapsible textarea {
+    width: 100%; margin-top: 8px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 9px 11px; font-size: 13px; color: var(--ink-1);
+    resize: vertical; min-height: 58px; outline: none; background: rgba(7, 11, 20, .65);
+  }
+  .collapsible textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(100, 181, 255, .15); }
+  .chat-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
   .chat-nav .spacer { flex: 1; }
-  .form-error { color: #dc2626; font-size: 12.5px; margin-top: 10px; display: none; }
+  .form-error { color: var(--danger); font-size: 12.5px; margin-top: 12px; display: none; }
 
-  /* ===== Loading ===== */
-  #screen-loading { align-items: center; justify-content: center; }
-  .loading-box { width: 460px; max-width: 92vw; text-align: center; }
-  .loading-box h2 { font-size: 20px; margin-bottom: 20px; }
-  .pulse { font-size: 30px; letter-spacing: 8px; color: #3b82f6; animation: pulse 1.2s ease-in-out infinite; margin-bottom: 18px; }
-  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-  .progress { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; margin-bottom: 8px; }
-  .progress > div { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg,#2563eb,#60a5fa); transition: width .5s ease; }
-  .progress-pct { font-size: 12px; color: #6b7280; margin-bottom: 22px; }
-  .load-steps { text-align: left; display: inline-block; min-width: 240px; }
-  .load-steps li { list-style: none; font-size: 14px; color: #9ca3af; padding: 5px 0; transition: color .3s; }
-  .load-steps li.done { color: #059669; }
-  .load-steps li.doing { color: #2563eb; font-weight: 600; }
-  .loading-tip { margin-top: 20px; font-size: 12px; color: #9ca3af; }
+  /* ===== Loading（同心圆航线雷达扫描） ===== */
+  #screen-loading {
+    align-items: center; justify-content: center; padding: 24px;
+    background:
+      radial-gradient(640px 420px at 50% 45%, rgba(100, 181, 255, .11) 0%, rgba(7, 11, 20, 0) 70%),
+      var(--bg-canvas);
+  }
+  .loading-box {
+    width: 440px; max-width: 100%; text-align: center;
+    background: var(--bg-surface); backdrop-filter: blur(20px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+    padding: 36px 32px;
+  }
+  .radar {
+    position: relative; width: 76px; height: 76px; margin: 0 auto 20px;
+    border-radius: 50%; border: 1px solid var(--accent-border);
+    background: radial-gradient(circle, rgba(100, 181, 255, .16) 0%, rgba(100, 181, 255, .02) 70%);
+    display: flex; align-items: center; justify-content: center; color: var(--accent-hover);
+  }
+  .radar::before {
+    content: ""; position: absolute; inset: 12px; border-radius: 50%;
+    border: 1px dashed rgba(100, 181, 255, .28);
+  }
+  .radar::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(100, 181, 255, .36) 0deg, rgba(100, 181, 255, 0) 72deg);
+    animation: radarSpin 2.4s linear infinite;
+  }
+  @keyframes radarSpin { to { transform: rotate(360deg); } }
+  .loading-box h2 { font-size: 18px; font-weight: 600; color: var(--ink-1); margin-bottom: 18px; letter-spacing: -.01em; }
+  .progress { height: 5px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .08); overflow: hidden; margin-bottom: 8px; }
+  .progress > div {
+    height: 100%; width: 0; border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, #2E7FD9, #7AC4FF);
+    box-shadow: 0 0 12px rgba(100, 181, 255, .6);
+    transition: width .45s ease;
+  }
+  .progress-pct { font-size: 12px; color: var(--ink-3); margin-bottom: 22px; font-variant-numeric: tabular-nums; }
+  .load-steps { text-align: left; display: inline-block; min-width: 230px; }
+  .load-steps li { list-style: none; font-size: 13.5px; color: var(--ink-3); padding: 5px 0; transition: color .25s; display: flex; align-items: center; gap: 8px; }
+  .load-steps li.done { color: var(--sage); }
+  .load-steps li.doing { color: var(--accent-hover); font-weight: 600; }
+  .loading-tip { margin-top: 22px; font-size: 12px; color: var(--ink-3); }
 
-  /* ===== 结果页 ===== */
+  /* ===== 结果页（全屏沉浸地图 + 左侧悬浮深空毛玻璃行程驾驶舱） ===== */
   #screen-result { flex-direction: column; }
-  .result-main { flex: 1; display: flex; min-height: 0; }
-  .timeline-pane { flex: 0 0 40%; max-width: 40%; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  /* 地图容器必须自建层叠上下文：腾讯地图 SDK 会在内部插入高 z-index 的
-     交互层与控件层，若这里不 isolate，它们会跑到弹窗/抽屉之上吃掉点击。 */
-  .map-pane { flex: 1; position: relative; min-width: 0; z-index: 0; isolation: isolate; }
+  .result-main { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+  .map-pane {
+    position: absolute; inset: 0; z-index: 0; isolation: isolate;
+    background: #0D1422;
+  }
   #map { position: absolute; inset: 0; }
-  .map-fallback { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #e5e7eb; color: #6b7280; font-size: 14px; text-align: center; padding: 30px; }
-  .city-tabs { position: absolute; top: 12px; left: 12px; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70%; }
-  .city-tab { background: rgba(255,255,255,.95); border: 1px solid #d1d5db; color: #374151; border-radius: 999px; padding: 6px 14px; font-size: 12px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-  .city-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .map-fallback {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: var(--bg-canvas); color: var(--ink-2);
+    font-size: 13.5px; line-height: 1.7; text-align: center; padding: 36px;
+  }
+  .timeline-pane {
+    position: absolute; top: 14px; left: 14px; bottom: 14px; width: 432px;
+    z-index: 12;
+    overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    background: rgba(9, 14, 26, 0.80);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+  .city-tabs {
+    position: absolute; top: 14px; left: 462px; z-index: 10;
+    display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 540px);
+  }
+  .city-tab {
+    background: rgba(11, 17, 30, .86); backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong); color: var(--ink-1);
+    border-radius: var(--radius-pill); padding: 6px 15px;
+    font-size: 12.5px; font-weight: 500; cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: background-color .15s, color .15s, border-color .15s;
+  }
+  .city-tab:hover { border-color: var(--accent-border); color: var(--accent-hover); }
+  .city-tab.active {
+    background: var(--accent); color: #070B14;
+    border-color: var(--accent); font-weight: 700;
+  }
 
-  .budget-bar { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); padding: 12px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; }
-  .budget-bar:hover { box-shadow: 0 3px 12px rgba(0,0,0,.1); }
-  .budget-bar .total { font-size: 18px; font-weight: 700; color: #dc2626; }
-  .budget-bar .per { font-size: 12px; color: #6b7280; }
-  .budget-bar .more { margin-left: auto; font-size: 12px; color: #2563eb; }
+  /* 预算 HUD 概览卡 */
+  .budget-bar {
+    background: linear-gradient(135deg, rgba(232, 178, 104, .11), rgba(14, 21, 36, .72));
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-md);
+    padding: 13px 15px;
+    display: flex; align-items: center; gap: 13px; cursor: pointer;
+    transition: border-color .16s, background-color .16s;
+  }
+  .budget-bar:hover { border-color: rgba(232, 178, 104, .55); }
+  .budget-ico {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--gold-soft); border: 1px solid var(--gold-border);
+    color: var(--gold);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .budget-bar .total {
+    font-size: 20px; font-weight: 700; color: var(--gold);
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2;
+  }
+  .budget-bar .per { font-size: 12px; color: var(--ink-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .budget-bar .more {
+    margin-left: auto; font-size: 12px; font-weight: 500; color: var(--accent-hover);
+    display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  }
 
-  .day-card { border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 12px; overflow: hidden; cursor: pointer; transition: box-shadow .15s, border-color .15s; background: #fff; }
-  .day-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.1); }
-  .day-card.active { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
-  .day-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #fff; font-size: 13px; font-weight: 600; }
-  .day-head .date { font-weight: 400; opacity: .9; font-size: 12px; }
-  .day-head .weather { margin-left: auto; font-weight: 400; font-size: 12px; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 10px; }
-  .day-body { padding: 10px 12px; font-size: 12.5px; }
-  .rain-warn { background: #fffbeb; border: 1px solid #fde68a; color: #b45309; border-radius: 8px; padding: 6px 10px; font-size: 12px; margin-bottom: 8px; }
-  .slot { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px dashed #f0f0f0; position: relative; }
-  .slot:last-of-type { border-bottom: none; }
-  .slot-edit { position: absolute; right: 0; top: 6px; border: none; background: none; cursor: pointer; font-size: 13px; color: #9ca3af; padding: 2px 6px; border-radius: 6px; opacity: 0; transition: opacity .15s; }
+  /* 每日行程深玻璃卡片 */
+  .day-card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px; overflow: hidden; cursor: pointer;
+    background: rgba(15, 23, 40, .74);
+    transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
+  }
+  .day-card:last-child { margin-bottom: 0; }
+  .day-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--day-color, var(--accent));
+    box-shadow: 0 0 12px var(--day-color, var(--accent));
+  }
+  .day-card:hover { border-color: var(--border-strong); background: rgba(20, 30, 50, .86); }
+  .day-card.active {
+    border-color: var(--accent-border);
+    background: rgba(20, 32, 54, .92);
+    box-shadow: 0 0 0 1px rgba(100, 181, 255, .22), 0 8px 24px rgba(0, 0, 0, .38);
+  }
+  .day-head {
+    display: flex; align-items: center; gap: 9px;
+    padding: 11px 14px 11px 16px;
+    background: rgba(255, 255, 255, .02);
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--ink-1); font-size: 13.5px; font-weight: 600;
+  }
+  .day-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 8px; border-radius: 6px;
+    color: #070B14; font-size: 11px; font-weight: 700;
+    letter-spacing: .02em; font-variant-numeric: tabular-nums;
+    background: var(--day-color, var(--accent)); flex-shrink: 0;
+  }
+  .day-title-group { display: flex; align-items: baseline; gap: 7px; min-width: 0; flex-wrap: wrap; }
+  .day-city { font-size: 14px; font-weight: 600; color: var(--ink-1); }
+  .day-role { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+  .day-head .date { font-weight: 400; color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .day-head .weather {
+    margin-left: auto; font-weight: 500; font-size: 11.5px;
+    color: var(--ink-2); background: rgba(255, 255, 255, .05);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill); padding: 2px 9px;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+
+  .day-body { padding: 10px 14px 13px 16px; font-size: 12.5px; }
+  .rain-warn {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--gold-soft); border: 1px solid var(--gold-border);
+    color: var(--gold); border-radius: var(--radius-sm);
+    padding: 7px 10px; font-size: 12px; margin-bottom: 10px; line-height: 1.5;
+  }
+  .slot {
+    display: flex; gap: 10px; padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle); position: relative;
+  }
+  .slot:first-of-type { padding-top: 3px; }
+  .slot:last-of-type { border-bottom: none; padding-bottom: 7px; }
+  .slot-edit {
+    position: absolute; right: 0; top: 7px;
+    border: 1px solid transparent; background: transparent; cursor: pointer;
+    color: var(--ink-3); padding: 4px 6px; border-radius: 6px;
+    opacity: 0; transition: opacity .15s, background-color .15s, color .15s;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
   .day-card:hover .slot-edit, .slot-edit:focus-visible { opacity: 1; }
-  .slot-edit:hover { background: #eff6ff; color: #2563eb; }
-  .slot-icon { flex: 0 0 22px; height: 22px; border-radius: 6px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 12px; }
-  .slot-main { flex: 1; min-width: 0; }
-  .slot-name { font-weight: 600; color: #111827; }
-  .slot-name .num-badge { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; color: #fff; font-size: 11px; margin-right: 4px; vertical-align: -3px; }
-  .slot-meta { color: #6b7280; margin-top: 2px; line-height: 1.6; }
-  .badge { display: inline-block; border-radius: 4px; padding: 1px 6px; font-size: 11px; margin-right: 4px; }
-  .badge-elderly { background: #fef3c7; color: #b45309; }
-  .badge-child { background: #dcfce7; color: #15803d; }
-  .badge-type { background: #f3e8ff; color: #7c3aed; }
-  .meal-line, .hotel-line, .transport-line, .note-line { color: #4b5563; padding: 3px 0 3px 30px; line-height: 1.6; }
-  .note-line { color: #b45309; }
+  .slot-edit:hover { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--accent-border); }
+  .slot-icon {
+    flex: 0 0 25px; width: 25px; height: 25px; border-radius: 7px;
+    background: rgba(255, 255, 255, .05); border: 1px solid var(--border-subtle);
+    color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .slot-main { flex: 1; min-width: 0; padding-right: 24px; }
+  .slot-name { font-size: 13px; font-weight: 600; color: var(--ink-1); line-height: 1.45; }
+  .slot-name .slot-period { color: var(--ink-3); font-weight: 500; font-size: 11.5px; margin-right: 5px; }
+  .slot-name .num-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; border-radius: 50%;
+    color: #070B14; font-size: 10.5px; font-weight: 700;
+    margin-right: 6px; vertical-align: -2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .slot-meta {
+    color: var(--ink-2); font-size: 12px; margin-top: 4px;
+    line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  }
+  .slot-notes { color: var(--ink-2); font-size: 12px; margin-top: 4px; line-height: 1.6; }
+  .dur-tag { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    border-radius: 5px; padding: 1px 7px; font-size: 11px; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .badge-type { background: rgba(255, 255, 255, .06); color: var(--ink-2); border-color: var(--border); }
+  .badge-elderly { background: var(--gold-soft); color: var(--gold); border-color: var(--gold-border); }
+  .badge-child { background: var(--sage-soft); color: var(--sage); border-color: var(--sage-border); }
+
+  /* 每日底部后勤信息区 */
+  .day-logistics {
+    margin-top: 8px; padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .meal-line, .hotel-line, .transport-line, .note-line {
+    display: flex; align-items: flex-start; gap: 8px;
+    color: var(--ink-2); font-size: 12px; line-height: 1.6;
+    padding: 2px 4px; border-radius: 6px;
+  }
+  .meal-line .ico, .hotel-line .ico, .transport-line .ico { color: var(--ink-3); margin-top: 3px; }
+  .note-line { color: var(--gold); background: var(--gold-soft); padding: 6px 9px; border: 1px solid var(--gold-border); }
+  .note-line .ico { color: var(--gold); margin-top: 2px; }
 
   /* ===== 抽屉 ===== */
-  .drawer-mask { position: fixed; top: 56px; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 9000; }
+  .drawer-mask {
+    position: fixed; top: 56px; right: 0; bottom: 0; left: 0;
+    background: rgba(4, 7, 14, .58); backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 9000;
+  }
   .drawer-mask.show { opacity: 1; pointer-events: auto; }
-  .drawer { position: fixed; top: 56px; right: 0; bottom: 0; width: 400px; max-width: 92vw; background: #fff; box-shadow: -6px 0 24px rgba(0,0,0,.18); transform: translateX(100%); transition: transform .28s ease; z-index: 9500; display: flex; flex-direction: column; }
+  .drawer {
+    position: fixed; top: 56px; right: 0; bottom: 0; width: 410px; max-width: 92vw;
+    background: rgba(11, 17, 30, .94); backdrop-filter: blur(22px);
+    border-left: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%); transition: transform .26s cubic-bezier(.22, 1, .36, 1);
+    z-index: 9500; display: flex; flex-direction: column;
+  }
   .drawer.show { transform: translateX(0); }
-  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; font-size: 15px; font-weight: 600; }
-  .drawer-head .btn-text { font-size: 20px; line-height: 1; padding: 2px 8px; }
-  .drawer-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 20px; }
-  .drawer-foot { padding: 14px 20px; border-top: 1px solid #f0f0f0; display: flex; gap: 8px; }
+  .drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 22px; border-bottom: 1px solid var(--border);
+    font-size: 15px; font-weight: 600; color: var(--ink-1);
+  }
+  .drawer-head-title { display: inline-flex; align-items: center; gap: 8px; }
+  .drawer-head-title .ico { color: var(--accent); }
+  .drawer-head .btn-text { font-size: 18px; line-height: 1; padding: 4px 8px; }
+  .drawer-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 18px 22px; }
+  .drawer-foot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 10px; background: rgba(7, 11, 20, .6); }
   .drawer-foot .btn { flex: 1; }
 
-  .b-row { margin-bottom: 14px; }
-  .b-row .b-top { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; margin-bottom: 5px; }
-  .b-row .b-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .b-row .b-amt { flex: 0 0 auto; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .b-row .b-pct { flex: 0 0 42px; text-align: right; color: #6b7280; font-size: 12.5px; white-space: nowrap; }
-  .b-bar { height: 8px; border-radius: 999px; background: #f0f0f0; overflow: hidden; }
-  .b-bar > div { height: 100%; border-radius: 999px; }
-  .b-total { border-top: 1px dashed #e5e7eb; margin-top: 16px; padding-top: 14px; font-size: 14px; }
-  .b-total .big { font-size: 22px; font-weight: 700; color: #dc2626; }
-  .b-total .per { color: #6b7280; font-size: 12.5px; margin-top: 4px; }
+  .b-row { margin-bottom: 16px; }
+  .b-row .b-top { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; margin-bottom: 7px; }
+  .b-row .b-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-1); display: inline-flex; align-items: center; gap: 7px; }
+  .b-row .b-name .ico { color: var(--ink-3); }
+  .b-row .b-amt { flex: 0 0 auto; font-weight: 600; color: var(--ink-1); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .b-row .b-pct { flex: 0 0 42px; text-align: right; color: var(--ink-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .b-bar { height: 7px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .07); overflow: hidden; }
+  .b-bar > div { height: 100%; border-radius: var(--radius-pill); }
+  .b-total { border-top: 1px dashed var(--border-strong); margin-top: 18px; padding-top: 16px; font-size: 13.5px; color: var(--ink-2); }
+  .b-total .big { font-size: 24px; font-weight: 700; color: var(--gold); letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-left: 6px; }
+  .b-total .per { color: var(--ink-3); font-size: 12.5px; margin-top: 6px; line-height: 1.6; font-variant-numeric: tabular-nums; }
 
-  .lug-group { margin-bottom: 16px; }
-  .lug-group h4 { font-size: 13px; color: #1d4ed8; margin-bottom: 8px; }
-  .lug-items { display: flex; flex-wrap: wrap; gap: 8px; }
-  .lug-item { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e5e7eb; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; user-select: none; background: #fff; }
-  .lug-item input { accent-color: #2563eb; }
-  .lug-item.checked { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+  .lug-group { margin-bottom: 18px; }
+  .lug-group h4 { font-size: 12.5px; font-weight: 600; color: var(--accent); margin-bottom: 9px; letter-spacing: .01em; }
+  .lug-items { display: flex; flex-wrap: wrap; gap: 7px; }
+  .lug-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+    padding: 5px 12px; font-size: 12.5px; cursor: pointer; user-select: none;
+    background: rgba(255, 255, 255, .03); color: var(--ink-2);
+    transition: background-color .14s, border-color .14s, color .14s;
+  }
+  .lug-item input { accent-color: var(--accent); }
+  .lug-item.checked { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-hover); font-weight: 500; }
 
-  /* ===== 帮助 ===== */
-  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 9999; }
+  /* ===== 弹窗 ===== */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(4, 7, 14, .66); backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
   .modal-mask.show { display: flex; }
-  .modal { background: #fff; border-radius: 14px; width: 560px; max-width: 92vw; max-height: 84vh; overflow-y: auto; padding: 24px 26px; }
-  .modal h3 { font-size: 16px; margin-bottom: 14px; }
-  .modal h4 { font-size: 13.5px; margin: 14px 0 6px; color: #1d4ed8; }
-  .modal p, .modal li { font-size: 13px; color: #4b5563; line-height: 1.8; }
+  .modal {
+    background: rgba(14, 21, 36, .96); backdrop-filter: blur(22px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    width: 560px; max-width: 100%; max-height: 84vh; overflow-y: auto; padding: 24px 26px;
+  }
+  .modal h3 { font-size: 16px; font-weight: 600; color: var(--ink-1); margin-bottom: 14px; display: inline-flex; align-items: center; gap: 8px; }
+  .modal h3 .ico { color: var(--accent); }
+  .modal h4 { font-size: 13px; font-weight: 600; margin: 16px 0 6px; color: var(--accent); }
+  .modal p, .modal li { font-size: 13px; color: var(--ink-2); line-height: 1.8; }
   .modal ul { padding-left: 18px; }
-  .modal .close-row { text-align: right; margin-top: 16px; }
+  .modal .close-row { text-align: right; margin-top: 18px; }
 
-  .iw { font-size: 12.5px; line-height: 1.7; max-width: 240px; }
-  .iw b { font-size: 13.5px; }
-  .iw .badge { margin-top: 4px; }
+  .iw { font-size: 12.5px; line-height: 1.7; max-width: 250px; color: #1A1D1F; }
+  .iw b { font-size: 13.5px; color: #1A1D1F; }
+  .iw .badge { margin-top: 4px; color: #7C521B; background: #FDF3E3; border-color: #EBD2A6; }
 
-  /* Twemoji（html2canvas 截图时不渲染原生 emoji，需限制图片大小与文字同行；Twemoji 14 默认 class="emoji"）*/
   img.emoji, img.twemoji { width: 1em !important; height: 1em !important; vertical-align: -.15em; margin: 0 .05em; }
 
-  .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 10000; }
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: #F1F5FB; color: #070B14; font-weight: 500; padding: 10px 18px;
+    border-radius: var(--radius-pill); font-size: 13px;
+    box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+    transition: opacity .22s, transform .22s; z-index: 10000;
+  }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .modal .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .modal .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
   .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .modal-head h3 { margin-bottom: 0; }
-  .modal-x { border: none; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: #9ca3af; padding: 4px 6px; border-radius: 6px; }
-  .modal-x:hover { background: #f3f4f6; color: #4b5563; }
+  .modal-x { border: none; background: none; cursor: pointer; font-size: 15px; line-height: 1; color: var(--ink-3); padding: 5px 7px; border-radius: 6px; }
+  .modal-x:hover { background: var(--bg-subtle); color: var(--ink-1); }
 
   /* ===== 交通方式弹窗 ===== */
-  .leg-hint { font-size: 12.5px; color: #6b7280; line-height: 1.7; margin-bottom: 12px; }
-  .leg-row { border: 1px solid #e5e7eb; border-radius: 10px; padding: 11px 13px; margin-bottom: 10px; }
-  .leg-row .leg-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-weight: 600; color: #111827; }
-  .leg-row .leg-km { font-weight: 400; color: #6b7280; font-size: 12px; }
-  .leg-opts { display: flex; gap: 8px; margin: 9px 0 7px; flex-wrap: wrap; }
-  .leg-opt { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; padding: 5px 13px; font-size: 12.5px; cursor: pointer; color: #374151; }
-  .leg-opt.active { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
-  .leg-state { font-size: 12.5px; color: #059669; }
-  .transport-line.clickable { cursor: pointer; border-radius: 6px; }
-  .transport-line.clickable:hover { background: #eff6ff; color: #1d4ed8; }
-  .leg-edit-tag { font-size: 11px; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 4px; padding: 0 5px; margin-left: 6px; white-space: nowrap; }
+  .leg-hint { font-size: 12.5px; color: var(--ink-2); line-height: 1.7; margin-bottom: 14px; }
+  .leg-row { border: 1px solid var(--border); background: rgba(7, 11, 20, .55); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 10px; }
+  .leg-row .leg-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13.5px; font-weight: 600; color: var(--ink-1); }
+  .leg-row .leg-km { font-weight: 400; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .leg-opts { display: flex; gap: 8px; margin: 10px 0 8px; flex-wrap: wrap; }
+  .leg-opt {
+    border: 1px solid var(--border-strong); background: rgba(255, 255, 255, .04);
+    border-radius: var(--radius-pill); padding: 5px 13px; font-size: 12.5px;
+    cursor: pointer; color: var(--ink-2);
+    transition: border-color .14s, background-color .14s, color .14s;
+  }
+  .leg-opt.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+  .leg-state { font-size: 12.5px; color: var(--sage); font-weight: 500; }
+  .transport-line.clickable { cursor: pointer; transition: background-color .14s, color .14s; }
+  .transport-line.clickable:hover { background: var(--accent-soft); color: var(--accent-hover); }
+  .transport-line.clickable:hover .ico { color: var(--accent-hover); }
+  .leg-edit-tag {
+    font-size: 11px; color: var(--accent-hover);
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    border-radius: 4px; padding: 0 6px; margin-left: 6px; white-space: nowrap;
+  }
 
-  @media (max-width: 900px) {
-    .result-main { flex-direction: column; }
-    .timeline-pane { flex: none; max-width: none; width: 100%; order: 2; }
-    .map-pane { flex: 0 0 42vh; order: 1; }
+  @media (max-width: 960px) {
+    header { padding: 0 14px; }
+    .hero h1 { font-size: 28px; }
+    .feature-row { grid-template-columns: repeat(2, 1fr); }
+    .result-main { display: flex; flex-direction: column; overflow: auto; }
+    .map-pane { position: relative; flex: 0 0 42vh; order: 1; }
+    .timeline-pane { position: static; width: 100%; border-radius: 0; border-left: none; border-right: none; order: 2; }
+    .city-tabs { left: 12px; max-width: calc(100% - 24px); }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">🚀 旅行规划管家 <small id="brandSub">M1 · 一句话规划</small></div>
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    </span>
+    <span>旅行规划管家</span>
+    <span class="brand-sep" aria-hidden="true"></span>
+    <small id="brandSub">一句话规划行程</small>
+  </div>
   <div class="actions" id="headActions">
-    <button class="btn btn-head" id="btnHelp">❓ 帮助</button>
+    <button class="btn btn-head" id="btnHelp"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r=".6" fill="currentColor" stroke="none"/></svg>帮助</button>
   </div>
 </header>
 
 <!-- ================= 1. 欢迎页 ================= -->
 <section class="screen active" id="screen-welcome">
+  <svg class="atlas-bg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="atlasGlow" cx="50%" cy="38%" r="55%">
+        <stop offset="0%" stop-color="#64B5FF" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#070B14" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="arcIce" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#64B5FF" stop-opacity="0"/>
+        <stop offset="50%" stop-color="#85C7FF" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#64B5FF" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="arcGold" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#E8B268" stop-opacity="0"/>
+        <stop offset="50%" stop-color="#E8B268" stop-opacity="0.7"/>
+        <stop offset="100%" stop-color="#E8B268" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <!-- 极淡经纬弧线 -->
+    <g fill="none" stroke="#94B8E8" stroke-opacity="0.065" stroke-width="1">
+      <ellipse cx="720" cy="480" rx="640" ry="260"/>
+      <ellipse cx="720" cy="480" rx="460" ry="190"/>
+      <ellipse cx="720" cy="480" rx="280" ry="120"/>
+      <path d="M120 740 Q720 180 1320 740"/>
+      <path d="M220 140 Q720 620 1220 140"/>
+      <line x1="0" y1="480" x2="1440" y2="480" stroke-dasharray="3 7"/>
+      <line x1="720" y1="0" x2="720" y2="900" stroke-dasharray="3 7"/>
+    </g>
+    <!-- 静态底弧 + 流光航线 -->
+    <path d="M110 660 Q560 150 1310 310" fill="none" stroke="#64B5FF" stroke-opacity="0.10" stroke-width="1.2"/>
+    <path d="M110 660 Q560 150 1310 310" fill="none" stroke="url(#arcIce)" stroke-width="1.8" class="atlas-arc-flow"/>
+    <path d="M180 260 Q760 680 1340 610" fill="none" stroke="#E8B268" stroke-opacity="0.08" stroke-width="1.1"/>
+    <path d="M180 260 Q760 680 1340 610" fill="none" stroke="url(#arcGold)" stroke-width="1.5" class="atlas-arc-flow delay"/>
+    <!-- 航点微星 -->
+    <g fill="#85C7FF" opacity="0.45">
+      <circle cx="110" cy="660" r="2.5"/><circle cx="1310" cy="310" r="2.5"/>
+      <circle cx="420" cy="310" r="1.8"/><circle cx="1060" cy="590" r="1.8"/>
+    </g>
+    <g fill="#E8B268" opacity="0.45">
+      <circle cx="180" cy="260" r="2.2"/><circle cx="1340" cy="610" r="2.2"/>
+    </g>
+  </svg>
   <div class="hero">
+    <div class="hero-eyebrow">
+      <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
+      <span>智能行程规划助手</span>
+    </div>
     <h1>事无巨细，规划你的下一次旅行</h1>
-    <div class="sub">一句话描述 → 智能提取 → 3 步微调 → 完整行程</div>
+    <div class="sub">一句话描述需求 · 智能提取要素 · 三步微调确认 · 完整行程与路线联动</div>
     <div class="ask-box">
       <div class="ask-input">
-        <textarea id="askInput" placeholder="🎤 一句话告诉我你的旅行…&#10;&#10;例如：“带爸妈去杭州看西湖，五一出发，4天”"></textarea>
+        <textarea id="askInput" placeholder="一句话告诉我你的旅行想法…&#10;&#10;例如：“带爸妈去杭州看西湖，五一出发，4天”"></textarea>
       </div>
       <div class="ask-foot">
         <div class="examples">
@@ -282,14 +952,17 @@
           <span class="example-chip" data-t="带爸妈去成都，国庆出发，4天，舒适游">带爸妈去成都，国庆，4天，舒适游</span>
           <span class="example-chip" data-t="3个大人去厦门和青岛，6天，经济一点">3个大人去厦门和青岛，6天，经济一点</span>
         </div>
-        <button class="btn-go" id="btnStart">开始规划 →</button>
+        <button class="btn-go" id="btnStart">
+          <span>开始规划</span>
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
       </div>
     </div>
     <div class="feature-row">
-      <div class="feature"><b>🧠</b> 智能提取关键信息</div>
-      <div class="feature"><b>🌤️</b> 天气自动联动</div>
-      <div class="feature"><b>👴</b> 老幼专属适配</div>
-      <div class="feature"><b>🗺️</b> 地图路线联动</div>
+      <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>智能要素提取</div>
+      <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M17.5 19H9a5 5 0 0 1-.8-9.9A6 6 0 0 1 19.6 10a4 4 0 0 1-2.1 9z"/></svg>天气自动联动</div>
+      <div class="feature"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>老幼专属适配</div>
+      <div class="feature"><svg class="ico" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>地图路线联动</div>
     </div>
   </div>
 </section>
@@ -299,7 +972,11 @@
   <div class="chat-wrap">
     <div class="step-dots" id="stepDots"></div>
     <div class="ai-card">
-      <div class="ai-head"><div class="ai-avatar">🤖</div><span>AI 助手</span><span id="aiTime"></span></div>
+      <div class="ai-head">
+        <div class="ai-avatar"><svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></div>
+        <span>规划助手</span>
+        <span id="aiTime"></span>
+      </div>
       <div class="ai-say" id="aiSay"></div>
       <div id="stepBody"></div>
       <div class="form-error" id="chatError"></div>
@@ -315,12 +992,14 @@
 <!-- ================= 3. 生成中 ================= -->
 <section class="screen" id="screen-loading">
   <div class="loading-box">
-    <h2>✨ 正在规划你的旅程</h2>
-    <div class="pulse">◉◉◉</div>
+    <div class="radar">
+      <svg class="ico ico-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+    </div>
+    <h2>正在为你编排旅程</h2>
     <div class="progress"><div id="progressFill"></div></div>
     <div class="progress-pct" id="progressPct">0%</div>
     <ul class="load-steps" id="loadSteps"></ul>
-    <div class="loading-tip">通常需要 15-30 秒（原型演示为加速版）</div>
+    <div class="loading-tip">正在同步天气、筛选景点并估算预算</div>
   </div>
 </section>
 
@@ -342,18 +1021,24 @@
 <!-- ===== 预算抽屉 ===== -->
 <div class="drawer-mask" id="drawerMask"></div>
 <aside class="drawer" id="budgetDrawer">
-  <div class="drawer-head">💰 预算明细 <button class="btn-text" data-close>×</button></div>
+  <div class="drawer-head">
+    <span class="drawer-head-title"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/><path d="M2 10h20"/></svg>预算明细</span>
+    <button class="btn-text" data-close aria-label="关闭">×</button>
+  </div>
   <div class="drawer-body" id="budgetBody"></div>
-  <div class="drawer-foot"><button class="btn btn-ghost" id="btnExportBudget">⬇ 导出明细</button></div>
+  <div class="drawer-foot"><button class="btn btn-ghost" id="btnExportBudget">导出明细 JSON</button></div>
 </aside>
 
 <!-- ===== 行李抽屉 ===== -->
 <aside class="drawer" id="luggageDrawer">
-  <div class="drawer-head">🧳 行李清单 <button class="btn-text" data-close>×</button></div>
+  <div class="drawer-head">
+    <span class="drawer-head-title"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="14" rx="2"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>行李清单</span>
+    <button class="btn-text" data-close aria-label="关闭">×</button>
+  </div>
   <div class="drawer-body" id="luggageBody"></div>
   <div class="drawer-foot">
-    <button class="btn btn-ghost" id="btnCheckAll">☑ 全选</button>
-    <button class="btn btn-primary" id="btnCopyLuggage">⬇ 复制清单</button>
+    <button class="btn btn-ghost" id="btnCheckAll">全选</button>
+    <button class="btn btn-primary" id="btnCopyLuggage">复制清单</button>
   </div>
 </aside>
 
@@ -390,7 +1075,7 @@
 <div class="modal-mask" id="legModal">
   <div class="modal">
     <div class="modal-head">
-      <h3>🚄 交通方式</h3>
+      <h3><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M8 18l-2 3"/><path d="M16 18l2 3"/></svg>城际交通方式</h3>
       <button class="modal-x" type="button" data-close="legModal" aria-label="关闭">✕</button>
     </div>
     <p class="leg-hint">「自动」= 距离超过 1200km 默认航班、否则高铁。可逐段指定：不坐飞机的选「高铁」，赶时间或跨远距离的选「航班」。改动会同步地图轨迹、时间轴与行程文案。</p>
@@ -452,18 +1137,42 @@ const BAND_RAIN = {
   south:   {4:.35,5:.45,6:.45,7:.4,8:.45,9:.35},
 };
 
-/* ============ 常量 ============ */
+/* ============ 统一线性 SVG 图标集（1.65px 线宽，气质一致） ============ */
+const ICONS = {
+  help:      `<svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2.1-2.3 3.4"/><circle cx="12" cy="17.2" r=".6" fill="currentColor" stroke="none"/></svg>`,
+  skip:      `<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`,
+  reset:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>`,
+  share:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`,
+  image:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>`,
+  train:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 15h.01"/><path d="M16 15h.01"/><path d="M8 18l-2 3"/><path d="M16 18l2 3"/></svg>`,
+  wallet:    `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/><path d="M2 10h20"/></svg>`,
+  luggage:   `<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="6" y="7" width="12" height="14" rx="2"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`,
+  morning:   `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2v3"/><path d="M4.9 10.9l2.1 2.1"/><path d="M19.1 10.9l-2.1 2.1"/><path d="M2 18h20"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>`,
+  afternoon: `<svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.9 4.9l1.4 1.4"/><path d="M17.7 17.7l1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.3 17.7l-1.4 1.4"/><path d="M19.1 4.9l-1.4 1.4"/></svg>`,
+  evening:   `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`,
+  meal:      `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 2v7c0 1.7 1.3 3 3 3h1v10"/><path d="M7 2v7"/><path d="M11 2v7c0 1.7-1.3 3-3 3"/><path d="M17 2v20"/><path d="M17 2c2.5 0 4 2.5 4 6s-1.5 5-4 5"/></svg>`,
+  hotel:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7v11"/><path d="M3 14h18v4"/><path d="M21 18v-5a3 3 0 0 0-3-3h-7v4"/><circle cx="7.5" cy="10.5" r="1.5"/></svg>`,
+  edit:      `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`,
+  alert:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r=".6" fill="currentColor" stroke="none"/></svg>`,
+  rain:      `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M17.5 16H9a5 5 0 0 1-.8-9.9A6 6 0 0 1 19.6 7a4 4 0 0 1-2.1 9z"/><path d="M8 19v2"/><path d="M12 19v2"/><path d="M16 19v2"/></svg>`,
+  ticket:    `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4z"/></svg>`,
+  bag:       `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`,
+  arrow:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>`,
+  check:     `<svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+};
+
+/* ============ 常量（克制低饱和大地自然色板） ============ */
 const ELDERLY_EXCLUDE = ["爬山", "台阶多", "高强度", "重辣", "酒吧", "长途徒步", "危险", "夜店"];
 const CHILD_EXCLUDE   = ["酒吧", "长途徒步", "危险", "夜店"];
-const DAY_COLORS = ["#e54d42", "#2563eb", "#059669", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5"];
+const DAY_COLORS = ["#58A6FF", "#E0A458", "#4CC39B", "#8B95F6", "#D9826C", "#56B9C9", "#B48AD6", "#7FB069"];
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
 const BUDGET_LEVELS = [
-  { id: "economy", name: "经济", rate: 700,  sub: "人均约¥700/天" },
-  { id: "standard", name: "标准", rate: 1300, sub: "人均约¥1300/天" },
-  { id: "comfort", name: "舒适", rate: 2200, sub: "人均约¥2200/天" },
-  { id: "luxury", name: "豪华", rate: 3800, sub: "人均约¥3800/天" },
+  { id: "economy", name: "经济", rate: 700,  sub: "人均约 ¥700/天" },
+  { id: "standard", name: "标准", rate: 1300, sub: "人均约 ¥1300/天" },
+  { id: "comfort", name: "舒适", rate: 2200, sub: "人均约 ¥2200/天" },
+  { id: "luxury", name: "豪华", rate: 3800, sub: "人均约 ¥3800/天" },
 ];
-const SLOT_DEF = [["morning","上午","🌅"],["afternoon","下午","☀️"],["evening","晚上","🌙"]];
+const SLOT_DEF = [["morning","上午","morning"],["afternoon","下午","afternoon"],["evening","晚上","evening"]];
 const TYPE_LABEL = { sight: "景点", food: "美食", rest: "休整", leisure: "休闲" };
 const LS_KEY = "travel-m1-state";
 
@@ -484,17 +1193,17 @@ let map = null, markerLayer = null, polylineLayer = null, legLabelLayer = null, 
  * 状态机
  * =================================================================== */
 const HEADER_BTNS = {
-  welcome: `<button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
-  chat:    `<button class="btn btn-head" id="btnSkip">跳过AI ⏩</button>
-            <button class="btn btn-head" id="btnRestart">↺ 重置</button>
-            <button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
-  loading: `<button class="btn btn-head" id="btnHelp">❓ 帮助</button>`,
-  result:  `<button class="btn btn-head" id="btnShare">📤 分享</button>
-            <button class="btn btn-head" id="btnExportImg">📸 导出图片</button>
-            <button class="btn btn-head" id="btnTransport">🚄 交通</button>
-            <button class="btn btn-head" id="btnBudget">💼 预算</button>
-            <button class="btn btn-head" id="btnLuggage">🧳 行李</button>
-            <button class="btn btn-head" id="btnRestart">↺ 重新规划</button>`,
+  welcome: `<button class="btn btn-head" id="btnHelp">${ICONS.help}帮助</button>`,
+  chat:    `<button class="btn btn-head" id="btnSkip">${ICONS.skip}跳过确认</button>
+            <button class="btn btn-head" id="btnRestart">${ICONS.reset}重置</button>
+            <button class="btn btn-head" id="btnHelp">${ICONS.help}帮助</button>`,
+  loading: `<button class="btn btn-head" id="btnHelp">${ICONS.help}帮助</button>`,
+  result:  `<button class="btn btn-head" id="btnTransport">${ICONS.train}交通</button>
+            <button class="btn btn-head" id="btnBudget">${ICONS.wallet}预算</button>
+            <button class="btn btn-head" id="btnLuggage">${ICONS.luggage}行李</button>
+            <button class="btn btn-head" id="btnShare">${ICONS.share}分享</button>
+            <button class="btn btn-head btn-head-accent" id="btnExportImg">${ICONS.image}导出长图</button>
+            <button class="btn btn-head" id="btnRestart">${ICONS.reset}重新规划</button>`,
 };
 
 function go(screen) {
@@ -505,8 +1214,8 @@ function go(screen) {
   bindHeader();
   document.getElementById("brandSub").textContent =
     screen === "result" && S.plan
-      ? `✅ ${S.plan.form.originCity}→${S.plan.cities.join("、")} ${S.plan.form.days}天${S.plan.form.days - 1}晚`
-      : "M1 · 一句话规划";
+      ? `${S.plan.form.originCity ? S.plan.form.originCity + " → " : ""}${S.plan.cities.join(" · ")} · ${S.plan.form.days}天${S.plan.form.days - 1}晚`
+      : "一句话规划行程";
 }
 
 function bindHeader() {
@@ -624,12 +1333,17 @@ const STEP_TITLES = ["时间 + 地点", "人员", "预算 + 偏好"];
 
 function renderChat() {
   const dots = document.getElementById("stepDots");
-  dots.innerHTML = [1, 2, 3].map(i => `<span class="dot ${i <= S.step ? "on" : ""}"></span>`).join("") +
-    `<span class="labels">${S.step}/3 　${STEP_TITLES.join(" → ")}</span>`;
+  dots.innerHTML = STEP_TITLES.map((title, idx) => {
+    const n = idx + 1;
+    const cls = n < S.step ? "done" : (n === S.step ? "active" : "");
+    const numTxt = n < S.step ? "✓" : n;
+    return `<span class="step-pill ${cls}"><span class="step-num">${numTxt}</span><span>${title}</span></span>` +
+      (n < STEP_TITLES.length ? `<span class="step-line"></span>` : "");
+  }).join("");
   document.getElementById("aiTime").textContent = new Date().toTimeString().slice(0, 5);
   document.getElementById("chatError").style.display = "none";
   document.getElementById("btnPrev").style.visibility = S.step === 1 ? "hidden" : "visible";
-  document.getElementById("btnNext").textContent = S.step === 3 ? "✨ 生成行程" : "下一步 →";
+  document.getElementById("btnNext").textContent = S.step === 3 ? "生成完整行程" : "下一步 →";
 
   const f = S.form;
   const say = document.getElementById("aiSay");
@@ -907,7 +1621,7 @@ function reconcileCityDays() {
   S.cityDays = nd;
 }
 
-const TL_COLORS = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5", "#e54d42"];
+const TL_COLORS = ["#58A6FF", "#E0A458", "#4CC39B", "#8B95F6", "#D9826C", "#56B9C9", "#B48AD6", "#7FB069"];
 
 function renderAxis() {
   const wrap = document.getElementById("c_timeline");
@@ -944,7 +1658,7 @@ function renderAxis() {
   const showReturn = returnMode === "origin" && origin !== cities[cities.length - 1];
   if (showReturn) legPts.push({ pct: 100, leg: makeLeg(cities[cities.length - 1], origin, legPref(S.form, cities[cities.length - 1], origin)) });
   const legLabel = l => !l || l.km === null ? "班次请自查"
-    : (l.mode === "train" ? `🚄 ${l.code}·${l.hours}h` : `✈️ ${l.code}·${l.hours}h`);
+    : (l.mode === "train" ? `高铁 ${l.code} · ${l.hours}h` : `航班 ${l.code} · ${l.hours}h`);
 
   const rightCap = returnMode === "origin"
     ? (origin !== cities[cities.length - 1] ? `${origin}<small>返程</small>` : `${origin}<small>往返</small>`)
@@ -1185,14 +1899,26 @@ function legTextOf(leg) {
     : leg.mode === "train" ? `高铁 ${leg.code}（约 ${leg.hours}h）` : `航班 ${leg.code}（约 ${leg.hours}h）`;
 }
 /* 按城市序列 + 交通偏好构建完整 legs（去程 / 城市间 / 返程） */
-function buildLegs(f, cities) {
+function buildLegs(f, cities, legHints = {}) {
   const legs = [];
-  if (f.originCity && f.originCity !== cities[0])
-    legs.push(makeLeg(f.originCity, cities[0], legPref(f, f.originCity, cities[0])));
-  for (let i = 0; i < cities.length - 1; i++)
-    legs.push(makeLeg(cities[i], cities[i + 1], legPref(f, cities[i], cities[i + 1])));
+  const push = (from, to) => {
+    const leg = makeLeg(from, to, legPref(f, from, to));
+    const h = legHints[`${from}->${to}`];
+    if (h && h.mode) {
+      leg.mode = h.mode;
+      // AI 改 mode 后重新生成车次号（makeLeg 原本按初始 mode 生成 Gxxx 或 CAxxxx）
+      const r = hashRand(from + "→" + to);
+      leg.code = h.mode === "flight"
+        ? ["CA", "MU", "CZ"][Math.floor(r * 3)] + (1000 + Math.floor(r * 8000))
+        : "G" + (100 + Math.floor(r * 800));
+    }
+    if (h && typeof h.hours === "number" && h.hours > 0) leg.hours = h.hours;
+    legs.push(leg);
+  };
+  if (f.originCity && f.originCity !== cities[0]) push(f.originCity, cities[0]);
+  for (let i = 0; i < cities.length - 1; i++) push(cities[i], cities[i + 1]);
   if ((f.returnMode || "origin") === "origin" && f.originCity && f.originCity !== cities[cities.length - 1])
-    legs.push(makeLeg(cities[cities.length - 1], f.originCity, legPref(f, cities[cities.length - 1], f.originCity)));
+    push(cities[cities.length - 1], f.originCity);
   return legs;
 }
 /* 交通方式改变后，仅刷新与车次/航班相关的文案，保留用户对景点的编辑 */
@@ -1280,10 +2006,83 @@ async function generatePlan(f) {
     return { name, type: "leisure", duration: 2, location: null, suitability: suitabilityOf(), notes: note };
   }
 
+  /* ============ AI 未知城市补点（含跨城交通 + 景点坐标） ============ */
+  const unknownCities = cities.filter(c => !window.CITY_DB[c]);
+  const cityDayCount = {};
+  cities.forEach((c, i) => { cityDayCount[c] = (cityDayCount[c] || 0) + alloc[i]; });
+  const month = new Date(f.startDate).getMonth() + 1;
+  const cityDbBackup = {};   // finally 恢复
+  let aiWarn = [];   // 加载页提示用的警告信息
+
+  let legHints = {};   // "from->to" -> {mode, hours}
+  if (unknownCities.length > 0) {
+    // 1. 并行拉所有未知城市的景点
+    const aiCityData = await Promise.all(unknownCities.map(c =>
+      fetchAiCity(c, cityDayCount[c], hasElderly, hasChild, month).catch(e => {
+        aiWarn.push(`${c} 景点生成失败`); return { source: "error", city: c, sights: [], center: null, band: "central", warning: e.message };
+      })
+    ));
+    // 2. 并行 geocode 城市中心 + 每个景点名（localStorage 缓存）
+    const geocodeTasks = [];
+    aiCityData.forEach((d, i) => {
+      if (!d || !d.sights || !d.sights.length) return;
+      const city = unknownCities[i];
+      geocodeTasks.push({ key: "center:" + city, address: city });
+      geocodeTasks.push({ key: "center:" + city, address: city + "市" });
+      d.sights.forEach(s => geocodeTasks.push({ key: city + "|" + s.name, address: city + s.name }));
+    });
+    if (geocodeTasks.length) {
+      const dedup = new Map();
+      geocodeTasks.forEach(t => { if (!dedup.has(t.address)) dedup.set(t.address, t.key); });
+      const geoResults = await Promise.all([...dedup.entries()].map(([addr, key]) =>
+        geocodeAddress(addr).then(loc => [key, loc]).catch(() => [key, null])
+      ));
+      const geoMap = new Map(geoResults);
+      aiCityData.forEach((d, i) => {
+        if (!d || !d.sights) return;
+        const city = unknownCities[i];
+        const centerLoc = geoMap.get("center:" + city);
+        const aiCenterLoc = d.center && typeof d.center[0] === "number" ? { lat: d.center[0], lng: d.center[1] } : null;
+        d.sights = d.sights.map(s => {
+          const loc = geoMap.get(city + "|" + s.name);
+          if (loc) return { ...s, lat: loc.lat, lng: loc.lng };
+          const fb = centerLoc || aiCenterLoc;
+          if (fb) return { ...s, lat: fb.lat, lng: fb.lng, _coordFallback: true };
+          return s;
+        });
+        if (centerLoc) d.center = [centerLoc.lat, centerLoc.lng];
+      });
+    }
+    // 3. 合并到运行时 CITY_DB（让现有 pickSights/toActivity/weatherOf 自动走 AI 路径）
+    unknownCities.forEach((city, i) => {
+      const d = aiCityData[i];
+      if (!d || !d.sights || !d.sights.length) return;
+      cityDbBackup[city] = window.CITY_DB[city];
+      window.CITY_DB[city] = { center: d.center || null, band: d.band || "central", sights: d.sights };
+    });
+    // 4. 跨城 leg：含未知城市的调 AI
+    const allPairs = [];
+    if (f.originCity && f.originCity !== cities[0]) allPairs.push([f.originCity, cities[0]]);
+    for (let i = 0; i < cities.length - 1; i++) allPairs.push([cities[i], cities[i + 1]]);
+    if ((f.returnMode || "origin") === "origin" && f.originCity && f.originCity !== cities[cities.length - 1])
+      allPairs.push([cities[cities.length - 1], f.originCity]);
+    const aiCitiesSet = new Set(unknownCities);
+    const unknownLegPairs = allPairs.filter(([a, b]) => aiCitiesSet.has(a) || aiCitiesSet.has(b));
+    if (unknownLegPairs.length) {
+      const legResults = await Promise.all(unknownLegPairs.map(([a, b]) =>
+        fetchAiLeg(a, b).catch(e => ({ source: "error", mode: "train", hours: 3, warning: e.message }))
+      ));
+      unknownLegPairs.forEach(([a, b], i) => { legHints[`${a}->${b}`] = legResults[i]; });
+    }
+  }
+
+  try {
+
   /* ============ 城际交通段（去程 / 城市间 / 返程），含车次航班 ============ */
-  const legs = buildLegs(f, cities);
+  const legs = buildLegs(f, cities, legHints);
   const findLeg = (from, to) => legs.find(l => l.from === from && l.to === to);
   const legText = legTextOf;
+  if (aiWarn.length) console.warn("[plan] AI warnings:", aiWarn.join("; "));
 
   for (let d = 0; d < f.days; d++) {
     const cityIdx = alloc.findIndex((n, i) => d < alloc.slice(0, i + 1).reduce((a, b) => a + b, 0));
@@ -1397,7 +2196,9 @@ async function generatePlan(f) {
       day: d + 1, date: dateStr, week: "周" + WEEK[date.getDay()], city, weather, rainAdjusted,
       color: DAY_COLORS[d % DAY_COLORS.length],
       morning: slots.morning, afternoon: slots.afternoon, evening: slots.evening,
-      meals, transport, hotel: { ...hotelBase, features }, notes: dayNotes.join("；"),
+      meals, transport,
+      hotel: f.days === 1 ? null : { ...hotelBase, features },   // 一日游不推酒店
+      notes: dayNotes.join("；"),
       isTransfer: !!isTransfer, isArrival: d === 0,
     });
     prevCity = city;
@@ -1406,14 +2207,21 @@ async function generatePlan(f) {
   const persons = f.adults + f.elderly + f.children;
   const rate = BUDGET_LEVELS.find(b => b.id === f.budget).rate;
   const total = Math.round(f.days * persons * rate / 100) * 100;
+  // 一日游不推住宿，预算重新分配
+  const isDayTrip = f.days === 1;
   const budget = {
     total, perPersonPerDay: rate,
-    items: [
-      { name: "交通", icon: "🚄", amount: Math.round(total * 0.34), color: "#2563eb" },
-      { name: "住宿", icon: "🏨", amount: Math.round(total * 0.42), color: "#7c3aed" },
-      { name: "餐饮", icon: "🍚", amount: Math.round(total * 0.13), color: "#059669" },
-      { name: "门票", icon: "🎫", amount: Math.round(total * 0.08), color: "#d97706" },
-      { name: "其他", icon: "🛍️", amount: Math.round(total * 0.03), color: "#6b7280" },
+    items: isDayTrip ? [
+      { name: "交通", iconKey: "train",  icon: "🚄", amount: Math.round(total * 0.50), color: "#1E4D5C" },
+      { name: "餐饮", iconKey: "meal",   icon: "🍚", amount: Math.round(total * 0.25), color: "#386655" },
+      { name: "门票", iconKey: "ticket", icon: "🎫", amount: Math.round(total * 0.18), color: "#B85D3B" },
+      { name: "其他", iconKey: "bag",    icon: "🛍️", amount: Math.round(total * 0.07), color: "#7A828C" },
+    ] : [
+      { name: "交通", iconKey: "train",  icon: "🚄", amount: Math.round(total * 0.34), color: "#1E4D5C" },
+      { name: "住宿", iconKey: "hotel",  icon: "🏨", amount: Math.round(total * 0.42), color: "#4A5D7A" },
+      { name: "餐饮", iconKey: "meal",   icon: "🍚", amount: Math.round(total * 0.13), color: "#386655" },
+      { name: "门票", iconKey: "ticket", icon: "🎫", amount: Math.round(total * 0.08), color: "#B85D3B" },
+      { name: "其他", iconKey: "bag",    icon: "🛍️", amount: Math.round(total * 0.03), color: "#7A828C" },
     ],
   };
 
@@ -1425,6 +2233,13 @@ async function generatePlan(f) {
   };
   rebuildLegDependentText(plan);   // 统一按最终交通方式校正车次/航班文案
   return plan;
+  } finally {
+    // 恢复原始 CITY_DB（避免 AI 数据污染全局状态）
+    Object.entries(cityDbBackup).forEach(([k, v]) => {
+      if (v === undefined) delete window.CITY_DB[k];
+      else window.CITY_DB[k] = v;
+    });
+  }
 }
 
 /* =====================================================================
@@ -1432,8 +2247,12 @@ async function generatePlan(f) {
  * =================================================================== */
 function runLoading(done) {
   go("loading");
+  // 未知城市才插入 AI 景点生成提示
+  const cities = [S.form.destCity, ...(S.playCityOrder || [])].filter(Boolean);
+  const unknown = cities.filter(c => !window.CITY_DB[c]);
+  const aiStep = unknown.length ? [`AI 生成景点（${unknown.join("、")}）`] : [];
   const steps = [
-    "分析你的需求", `查询${S.form.destCity}天气`, "筛选适合景点",
+    "分析你的需求", `查询${S.form.destCity}天气`, ...aiStep, "筛选适合景点",
     "推荐餐饮", "估算预算", "生成行李清单",
   ];
   const ul = document.getElementById("loadSteps");
@@ -1443,13 +2262,15 @@ function runLoading(done) {
   const pct = document.getElementById("progressPct");
   let i = 0;
   const tick = () => {
-    if (i > 0) { lis[i - 1].className = "done"; lis[i - 1].textContent = "✅ " + steps[i - 1]; }
+    if (i > 0) { lis[i - 1].className = "done"; lis[i - 1].innerHTML = ICONS.check + "<span>" + steps[i - 1] + "</span>"; }
     if (i >= steps.length) { fill.style.width = "100%"; pct.textContent = "100%"; setTimeout(done, 400); return; }
     lis[i].className = "doing"; lis[i].textContent = "◉ " + steps[i] + "…";
     const p = Math.round(((i + 1) / (steps.length + 1)) * 100);
     fill.style.width = p + "%"; pct.textContent = p + "%";
     i++;
-    setTimeout(tick, 550 + Math.random() * 300);
+    // AI 景点生成步骤多给点时间（DeepSeek API 调用 + geocode 通常需 3-6s）
+    const isAiStep = steps[i - 1].startsWith("AI 生成");
+    setTimeout(tick, isAiStep ? 3500 + Math.random() * 1500 : 550 + Math.random() * 300);
   };
   setTimeout(tick, 300);
 }
@@ -1482,39 +2303,49 @@ function renderTimeline() {
   const box = document.getElementById("timeline");
   box.innerHTML = "";
   p.days.forEach((d, i) => {
+    const dayColor = DAY_COLORS[i % DAY_COLORS.length];
+    d.color = dayColor;
     const card = document.createElement("div");
     card.className = "day-card"; card.dataset.idx = i;
+    card.style.setProperty("--day-color", dayColor);
     let num = 0;
-    const slotHtml = SLOT_DEF.map(([key, label, icon]) => {
+    const slotHtml = SLOT_DEF.map(([key, label, iconKey]) => {
       const act = d[key]; if (!act) return "";
       const isReal = act.type !== "rest";
-      const badgeNum = isReal ? `<span class="num-badge" style="background:${d.color}">${++num}</span>` : "";
-      const editBtn = isReal ? `<button class="slot-edit" data-day="${i}" data-slot="${key}" title="编辑此段">✏️</button>` : "";
+      const badgeNum = isReal ? `<span class="num-badge" style="background:${dayColor}">${++num}</span>` : "";
+      const editBtn = isReal ? `<button class="slot-edit" data-day="${i}" data-slot="${key}" title="编辑此段">${ICONS.edit}</button>` : "";
       return `<div class="slot">
-        <div class="slot-icon">${icon}</div>
+        <div class="slot-icon">${ICONS[iconKey] || ""}</div>
         <div class="slot-main">
-          <div class="slot-name">${badgeNum}${label} · ${act.name}</div>
-          <div class="slot-meta">${act.duration}h ｜ ${badges(act, p)}</div>
-          ${act.notes ? `<div class="slot-meta">${act.notes}</div>` : ""}
+          <div class="slot-name">${badgeNum}<span class="slot-period">${label}</span>${act.name}</div>
+          <div class="slot-meta"><span class="dur-tag">${act.duration}h</span>${badges(act, p)}</div>
+          ${act.notes ? `<div class="slot-notes">${act.notes}</div>` : ""}
         </div>
         ${editBtn}
       </div>`;
     }).join("");
     const hasLeg = (i === 0 && p.form.originCity !== d.city) || d.isTransfer
       || (i === p.days.length - 1 && (p.form.returnMode || "origin") === "origin" && d.city !== p.form.originCity);
+    const roleTag = d.isArrival ? "抵达日" : d.isTransfer ? "转场日" : "";
     card.innerHTML = `
-      <div class="day-head" style="background:${d.color}">
-        <span>Day ${d.day} · ${d.city}${d.isArrival ? "（抵达日）" : d.isTransfer ? "（转场日）" : ""}</span>
-        <span class="date">${d.date} ${d.week}</span>
-        <span class="weather">${d.weather.icon} ${d.weather.cond} ${d.weather.low}~${d.weather.high}°C</span>
+      <div class="day-head">
+        <span class="day-pill">Day ${d.day}</span>
+        <div class="day-title-group">
+          <span class="day-city">${d.city}</span>
+          ${roleTag ? `<span class="day-role">${roleTag}</span>` : ""}
+          <span class="date">${d.date} ${d.week}</span>
+        </div>
+        <span class="weather">${d.weather.cond} ${d.weather.low}~${d.weather.high}°C</span>
       </div>
       <div class="day-body">
-        ${d.rainAdjusted ? `<div class="rain-warn">⚠️ 今日有雨，已将户外景点调整为室内行程</div>` : ""}
+        ${d.rainAdjusted ? `<div class="rain-warn">${ICONS.rain}<span>今日有雨，已将户外景点自动调整为室内行程</span></div>` : ""}
         ${slotHtml}
-        <div class="meal-line">🍚 早：${d.meals.breakfast.suggestion} ｜ 午：${d.meals.lunch.suggestion} ｜ 晚：${d.meals.dinner.suggestion}</div>
-        <div class="hotel-line">🏨 ${d.hotel.name}（${d.hotel.features.join(" / ")}）</div>
-        <div class="transport-line ${hasLeg ? "clickable" : ""}" ${hasLeg ? `title="点击修改这段的交通方式"` : ""}>🚄 ${d.transport}${hasLeg ? `<span class="leg-edit-tag">✏️ 改交通</span>` : ""}</div>
-        ${d.notes ? `<div class="note-line">⚠️ ${d.notes}</div>` : ""}
+        <div class="day-logistics">
+          <div class="meal-line">${ICONS.meal}<span>早：${d.meals.breakfast.suggestion} · 午：${d.meals.lunch.suggestion} · 晚：${d.meals.dinner.suggestion}</span></div>
+          ${d.hotel ? `<div class="hotel-line">${ICONS.hotel}<span>${d.hotel.name}（${d.hotel.features.join(" / ")}）</span></div>` : ""}
+          <div class="transport-line ${hasLeg ? "clickable" : ""}" ${hasLeg ? `title="点击修改这段的交通方式"` : ""}>${ICONS.train}<span>${d.transport}${hasLeg ? `<span class="leg-edit-tag">改交通</span>` : ""}</span></div>
+          ${d.notes ? `<div class="note-line">${ICONS.alert}<span>${d.notes}</span></div>` : ""}
+        </div>
       </div>`;
     card.onclick = () => focusDay(i);
     box.appendChild(card);
@@ -1645,6 +2476,11 @@ function dayPoints(d) {
   });
   return pts;
 }
+function mapFitPadding() {
+  return window.innerWidth > 960
+    ? { top: 84, bottom: 72, left: 486, right: 84 }
+    : { top: 64, bottom: 64, left: 64, right: 64 };
+}
 function refreshMapAfterEdit(dayIdx, affected) {
   ensureMap(() => {
     renderMapPlan();
@@ -1656,7 +2492,7 @@ function refreshMapAfterEdit(dayIdx, affected) {
     if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 13 }); return; }
     const bounds = new TMap.LatLngBounds();
     pts.forEach(pt => bounds.extend(pt));
-    map.fitBounds(bounds, { padding: 90 });
+    map.fitBounds(bounds, { padding: mapFitPadding() });
   });
 }
 
@@ -1665,10 +2501,10 @@ function renderResult() {
   go("result");  // 预算总览条
   const persons = p.form.adults + p.form.elderly + p.form.children;
   document.getElementById("budgetBar").innerHTML =
-    `<span style="font-size:20px">💰</span>
+    `<span class="budget-ico">${ICONS.wallet}</span>
      <div><div class="total">¥${p.budget.total.toLocaleString()}</div>
      <div class="per">¥${p.budget.perPersonPerDay.toLocaleString()}/人/天 × ${persons} 人 × ${p.form.days} 天</div></div>
-     <span class="more">查看明细 →</span>`;
+     <span class="more">预算明细 ${ICONS.arrow}</span>`;
   document.getElementById("budgetBar").onclick = () => openDrawer("budget");
 
   // 时间轴
@@ -1685,21 +2521,25 @@ function renderBudgetDrawer() {
   const p = S.plan;
   const body = document.getElementById("budgetBody");
   const max = Math.max(...p.budget.items.map(i => i.amount));
+  const itemIconMap = { "交通": "train", "住宿": "hotel", "餐饮": "meal", "门票": "ticket", "其他": "bag" };
+  const itemColorMap = { "交通": "#58A6FF", "住宿": "#8B95F6", "餐饮": "#4CC39B", "门票": "#E0A458", "其他": "#64748B" };
   body.innerHTML = p.budget.items.map(i => {
     const pctT = Math.round(i.amount / p.budget.total * 100);
+    const icoHtml = ICONS[i.iconKey || itemIconMap[i.name] || "bag"] || "";
+    const barColor = itemColorMap[i.name] || i.color;
     return `<div class="b-row">
       <div class="b-top">
-        <span class="b-name">${i.icon} ${i.name}</span>
+        <span class="b-name">${icoHtml}<span>${i.name}</span></span>
         <b class="b-amt">¥${i.amount.toLocaleString()}</b>
         <span class="b-pct">${pctT}%</span>
       </div>
-      <div class="b-bar"><div style="width:${Math.round(i.amount / max * 100)}%;background:${i.color}"></div></div>
+      <div class="b-bar"><div style="width:${Math.round(i.amount / max * 100)}%;background:${barColor}"></div></div>
     </div>`;
   }).join("") + `
     <div class="b-total">
       合计 <span class="big">¥${p.budget.total.toLocaleString()}</span>
       <div class="per">人均 ¥${Math.round(p.budget.total / (p.form.adults + p.form.elderly + p.form.children)).toLocaleString()}（¥${p.budget.perPersonPerDay.toLocaleString()}/人/天）</div>
-      <div class="per" style="margin-top:6px">预算档位：${BUDGET_LEVELS.find(b => b.id === p.form.budget).name} ｜ 估算含大交通、住宿、餐饮、门票，实际以预订为准</div>
+      <div class="per" style="margin-top:6px">预算档位：${BUDGET_LEVELS.find(b => b.id === p.form.budget).name} ｜ 估算含大交通、${p.budget.items.filter(i => ["住宿","餐饮","门票"].includes(i.name)).map(i => i.name).join("、")}，实际以预订为准</div>
     </div>`;
 }
 
@@ -1839,10 +2679,10 @@ function pinSVG(color, text) {
 }
 /* 城际交通段标签胶囊（高铁 Gxxx / 航班 XXxxxx 约Xh） */
 function legLabelSVG(text) {
-  const w = Math.max(72, text.length * 12 + 20), h = 24;
+  const w = Math.max(76, text.length * 12 + 22), h = 25;
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>` +
-    `<rect x='1' y='1' width='${w - 2}' height='${h - 2}' rx='12' fill='#334155' stroke='#ffffff' stroke-width='1.5'/>` +
-    `<text x='${w / 2}' y='16.5' font-size='12' fill='#ffffff' text-anchor='middle' font-family='sans-serif'>${text}</text></svg>`;
+    `<rect x='1' y='1' width='${w - 2}' height='${h - 2}' rx='12.5' fill='#0D1422' stroke='#64B5FF' stroke-width='1.4'/>` +
+    `<text x='${w / 2}' y='17' font-size='11.5' fill='#F1F5FB' text-anchor='middle' font-family='sans-serif' font-weight='600'>${text}</text></svg>`;
   return { uri: "data:image/svg+xml," + encodeURIComponent(svg), w, h };
 }
 function initMap() {
@@ -1925,8 +2765,8 @@ function renderMapPlan() {
     });
     allPts.push(new TMap.LatLng(a.lat, a.lng), new TMap.LatLng(b.lat, b.lng));
   });
-  if (hasTrainLeg) lineStyles["legTrain"] = new TMap.PolylineStyle({ color: "#334155", width: 3, borderWidth: 1, borderColor: "#ffffff" });
-  if (hasFlightLeg) lineStyles["legFlight"] = new TMap.PolylineStyle({ color: "#1d4ed8", width: 3, borderWidth: 1, borderColor: "#ffffff", dashArray: [10, 6] });
+  if (hasTrainLeg) lineStyles["legTrain"] = new TMap.PolylineStyle({ color: "#3A4652", width: 3, borderWidth: 1, borderColor: "#ffffff" });
+  if (hasFlightLeg) lineStyles["legFlight"] = new TMap.PolylineStyle({ color: "#1E4D5C", width: 3, borderWidth: 1, borderColor: "#ffffff", dashArray: [10, 6] });
 
   markerLayer = new TMap.MultiMarker({ map, styles, geometries });
   if (lineGeoms.length) polylineLayer = new TMap.MultiPolyline({ map, styles: lineStyles, geometries: lineGeoms });
@@ -1956,7 +2796,7 @@ function renderMapPlan() {
   if (allPts.length) {
     const bounds = new TMap.LatLngBounds();
     allPts.forEach(pt => bounds.extend(pt));
-    map.fitBounds(bounds, { padding: 80 });
+    map.fitBounds(bounds, { padding: mapFitPadding() });
   }
 }
 function focusDay(i) {
@@ -1972,7 +2812,7 @@ function focusDay(i) {
   if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 14 }); return; }
   const bounds = new TMap.LatLngBounds();
   pts.forEach(pt => bounds.extend(pt));
-  map.fitBounds(bounds, { padding: 90 });
+  map.fitBounds(bounds, { padding: mapFitPadding() });
 }
 
 /* =====================================================================
@@ -1999,7 +2839,7 @@ function toMarkdown(p) {
       md += `- **${label}**：${a.name}（${a.duration}h，${a.suitability}）${a.notes ? " — " + a.notes : ""}\n`;
     });
     md += `- 🍚 早：${d.meals.breakfast.suggestion}；午：${d.meals.lunch.suggestion}；晚：${d.meals.dinner.suggestion}\n`;
-    md += `- 🏨 ${d.hotel.name}（${d.hotel.features.join("/")}）\n`;
+    if (d.hotel) md += `- 🏨 ${d.hotel.name}（${d.hotel.features.join("/")}）\n`;
     md += `- 🚄 ${d.transport}\n`;
     if (d.notes) md += `- ⚠️ ${d.notes}\n`;
   });
@@ -2016,23 +2856,24 @@ async function exportPlanAsImage() {
     const persons = p.form.adults + p.form.elderly + p.form.children;
     const lvl = BUDGET_LEVELS.find(b => b.id === p.form.budget);
 
-    // 屏幕外容器（截图用）
+    // 屏幕外容器（截图用，同步 Obsidian Atlas 深空星图规范）
     const container = document.createElement("div");
-    container.style.cssText = "position:fixed;left:-99999px;top:0;width:720px;padding:20px;background:#f3f5f9;font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#1f2937;";
+    container.style.cssText = "position:fixed;left:-99999px;top:0;width:720px;padding:24px;background:#070B14;font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#F1F5FB;";
 
     // 标题
     const h = document.createElement("div");
-    h.style.cssText = "background:linear-gradient(90deg,#1d4ed8,#3b82f6);color:white;padding:18px 22px;border-radius:12px;margin-bottom:14px;";
-    h.innerHTML = `<div style="font-size:22px;font-weight:700;">${p.form.originCity || ""}${p.form.originCity ? " → " : ""}${p.cities.join("、")} ${p.form.days}天行程</div>
-      <div style="font-size:13px;opacity:.85;margin-top:6px;">${p.form.startDate} ~ ${p.form.endDate} ｜ 成人${p.form.adults} / 老人${p.form.elderly} / 儿童${p.form.children} ｜ ${lvl.name}档 · 约¥${p.budget.total.toLocaleString()}</div>`;
+    h.style.cssText = "background:linear-gradient(135deg,#0F1A2E,#162744);border:1px solid rgba(100,181,255,.32);color:#F1F5FB;padding:22px 24px;border-radius:14px;margin-bottom:14px;";
+    h.innerHTML = `<div style="font-size:11px;letter-spacing:.14em;color:#64B5FF;margin-bottom:6px;">OBSIDIAN ATLAS · TRAVEL ITINERARY</div>
+      <div style="font-size:22px;font-weight:700;letter-spacing:-.01em;">${p.form.originCity || ""}${p.form.originCity ? " → " : ""}${p.cities.join(" · ")} ${p.form.days}天行程</div>
+      <div style="font-size:13px;color:#9AA8BE;margin-top:8px;">${p.form.startDate} ~ ${p.form.endDate} ｜ 成人 ${p.form.adults} / 老人 ${p.form.elderly} / 儿童 ${p.form.children} ｜ ${lvl.name}档 · 约 ¥${p.budget.total.toLocaleString()}</div>`;
     container.appendChild(h);
 
     // 预算条
     const b = document.createElement("div");
-    b.style.cssText = "background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;";
-    b.innerHTML = `<span style="font-size:22px;">💰</span>
-      <div><div style="font-size:18px;font-weight:700;color:#dc2626;">¥${p.budget.total.toLocaleString()}</div>
-      <div style="font-size:12px;color:#6b7280;">人均 ${Math.round(p.budget.total / persons).toLocaleString()}（¥${p.budget.perPersonPerDay.toLocaleString()}/人/天）</div></div>`;
+    b.style.cssText = "background:rgba(15,23,40,.92);border:1px solid rgba(232,178,104,.32);border-radius:12px;padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;gap:14px;";
+    b.innerHTML = `<span class="budget-ico">${ICONS.wallet}</span>
+      <div><div style="font-size:20px;font-weight:700;color:#E8B268;">¥${p.budget.total.toLocaleString()}</div>
+      <div style="font-size:12px;color:#9AA8BE;margin-top:2px;">人均 ¥${Math.round(p.budget.total / persons).toLocaleString()}（¥${p.budget.perPersonPerDay.toLocaleString()}/人/天）</div></div>`;
     container.appendChild(b);
 
     // 时间轴（深克隆 + 移除交互元素）
@@ -2075,7 +2916,7 @@ async function exportPlanAsImage() {
     }
 
     // html2canvas 截屏（高清 2x）
-    const canvas = await html2canvas(container, { backgroundColor: "#f3f5f9", scale: 2, useCORS: true, logging: false, windowHeight: container.scrollHeight });
+    const canvas = await html2canvas(container, { backgroundColor: "#070B14", scale: 2, useCORS: true, logging: false, windowHeight: container.scrollHeight });
 
     // 下载
     canvas.toBlob(blob => {
@@ -2141,12 +2982,65 @@ async function weatherOfRemote(city, dateStr) {
   }
 }
 
+// 远程 AI 未知城市景点补点
+async function fetchAiCity(city, days, hasElderly, hasChild, month) {
+  if (!API_BASE || API_BASE.includes("xxxx")) {
+    return { source: "fallback", city, center: null, band: "central", sights: [] };
+  }
+  const r = await fetch(API_BASE + "/api/sights", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ city, days, hasElderly: !!hasElderly, hasChild: !!hasChild, month })
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+
+// 远程 AI 跨城交通建议
+async function fetchAiLeg(from, to) {
+  if (!API_BASE || API_BASE.includes("xxxx")) {
+    return { source: "fallback", mode: "train", hours: 3 };
+  }
+  const r = await fetch(API_BASE + "/api/leg", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to })
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return await r.json();
+}
+
+// 远程地理编码（带 localStorage 缓存）
+const GEO_CACHE_KEY = "travel-geo-cache";
+async function geocodeAddress(address) {
+  if (!address) return null;
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || "{}"); } catch (e) {}
+  if (cache[address] && typeof cache[address].lat === "number") return cache[address];
+  if (!API_BASE || API_BASE.includes("xxxx")) return null;
+  try {
+    const r = await fetch(`${API_BASE}/api/geocode?address=${encodeURIComponent(address)}`);
+    if (!r.ok) return null;
+    const data = await r.json();
+    if (typeof data.lat === "number" && typeof data.lng === "number") {
+      const loc = { lat: data.lat, lng: data.lng };
+      cache[address] = loc;
+      try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+      return loc;
+    }
+    return null;
+  } catch (e) {
+    console.warn(`geocode failed for ${address}:`, e.message);
+    return null;
+  }
+}
+
 document.getElementById("btnStart").onclick = async () => {
   const text = document.getElementById("askInput").value;
   const btn = document.getElementById("btnStart");
   btn.disabled = true; btn.textContent = "解析中…";
   const r = await parseSentenceRemote(text);
-  btn.disabled = false; btn.textContent = "开始规划 →";
+  btn.disabled = false; btn.innerHTML = `<span>开始规划</span>${ICONS.arrow}`;
   // 容错：DeepSeek 偶尔把数组字段输出为空对象 {}，需重置为 []
   const cities = Array.isArray(r.cities) ? r.cities : [];
   const notes = Array.isArray(r.notes) ? r.notes : [];
@@ -2196,6 +3090,16 @@ document.getElementById("helpModal").onclick = e => { if (e.target.id === "helpM
 document.getElementById("e_save").onclick = saveSlotEdit;
 document.getElementById("e_cancel").onclick = () => { document.getElementById("editModal").classList.remove("show"); S.editing = null; };
 document.getElementById("editModal").onclick = e => { if (e.target.id === "editModal") { e.target.classList.remove("show"); S.editing = null; } };
+
+/* 欢迎页输入框鼠标聚光灯跟随光效 */
+const askBoxEl = document.querySelector(".ask-box");
+if (askBoxEl) {
+  askBoxEl.addEventListener("pointermove", e => {
+    const rect = askBoxEl.getBoundingClientRect();
+    askBoxEl.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    askBoxEl.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  });
+}
 
 /* ============ 启动：恢复上次结果（地图延迟到结果页可见时再初始化） ============ */
 (function boot() {
