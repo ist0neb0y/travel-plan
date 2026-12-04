@@ -3510,10 +3510,18 @@ async function exportPlanAsImage() {
     });
     container.appendChild(tlc);
 
-    // 底部签名（带域名与公众号自然引流）
+    // 底部公众号引流卡（带可识别二维码，同步 Obsidian Atlas 规范）
     const f = document.createElement("div");
-    f.style.cssText = "text-align:center;padding:18px 0 8px;color:#858B94;font-size:11.5px;";
-    f.textContent = "由「旅行规划管家 · travel.ist0neb0y.com」生成 ｜ 公众号：俯仰未来";
+    f.style.cssText = "margin-top:16px;background:linear-gradient(135deg,#0F1A2E,#13223B);border:1px solid rgba(100,181,255,.28);border-radius:14px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;";
+    f.innerHTML = `<div style="min-width:0;flex:1;">
+        <div style="font-size:10.5px;letter-spacing:.14em;color:#64B5FF;margin-bottom:5px;">TRAVEL ATLAS · 俯仰未来</div>
+        <div style="font-size:16px;font-weight:700;color:#F1F5FB;margin-bottom:5px;">扫码关注公众号「俯仰未来」</div>
+        <div style="font-size:12.5px;color:#9AA8BE;line-height:1.55;">回复「旅行」领免费解锁口令，一键规划多城行程与预算</div>
+        <div style="font-size:11.5px;color:#647899;margin-top:8px;">由 travel.ist0neb0y.com 生成</div>
+      </div>
+      <div style="flex:0 0 96px;width:96px;height:96px;padding:6px;border-radius:10px;background:#EAF1FA;border:1px solid rgba(100,181,255,.35);box-sizing:border-box;">
+        <img src="assets/wechat-qr.png" alt="俯仰未来公众号二维码" style="width:84px;height:84px;display:block;border-radius:4px;object-fit:contain;">
+      </div>`;
     container.appendChild(f);
 
     document.body.appendChild(container);
@@ -3526,17 +3534,19 @@ async function exportPlanAsImage() {
         ext: ".png",
         className: "twemoji"
       });
-      await new Promise(resolve => {
-        const imgs = container.querySelectorAll("img");
-        if (!imgs.length) return resolve();
-        let pending = imgs.length;
-        imgs.forEach(img => {
-          if (img.complete) { if (--pending === 0) resolve(); }
-          else { img.onload = img.onerror = () => { if (--pending === 0) resolve(); }; }
-        });
-        setTimeout(resolve, 3000);  // 兜底超时
-      });
     }
+    // 等待容器内所有图片（含公众号二维码与 Twemoji）加载完成再截图
+    await new Promise(resolve => {
+      const imgs = container.querySelectorAll("img");
+      if (!imgs.length) return resolve();
+      let pending = imgs.length;
+      const done = () => { if (--pending === 0) resolve(); };
+      imgs.forEach(img => {
+        if (img.complete && img.naturalWidth > 0) done();
+        else { img.onload = img.onerror = done; }
+      });
+      setTimeout(resolve, 3000);  // 兜底超时
+    });
 
     // html2canvas 截屏（高清 2x）
     const canvas = await html2canvas(container, { backgroundColor: "#070B14", scale: 2, useCORS: true, logging: false, windowHeight: container.scrollHeight });
