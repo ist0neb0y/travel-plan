@@ -3591,10 +3591,10 @@ function getQuota() {
   try {
     const q = JSON.parse(localStorage.getItem(QUOTA_KEY) || "null");
     if (q && q.day === day && typeof q.used === "number") {
-      return { day, used: q.used, bonus: q.bonus || 0, usedCodes: Array.isArray(q.usedCodes) ? q.usedCodes : [] };
+      return { day, used: q.used, bonus: q.bonus || 0, usedCodes: Array.isArray(q.usedCodes) ? q.usedCodes : [], vipCode: q.vipCode || "" };
     }
   } catch (e) {}
-  return { day, used: 0, bonus: 0, usedCodes: [] };
+  return { day, used: 0, bonus: 0, usedCodes: [], vipCode: "" };
 }
 function saveQuota(q) {
   try { localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); } catch (e) {}
@@ -3650,45 +3650,79 @@ function showQuotaModal(exhausted = true) {
     if (title) title.textContent = "今日 13 次免费体验已全部用完";
     if (lead) lead.innerHTML = `您今日的基础 <b>${DAILY_PLAN_LIMIT} 次</b> + 公众号解锁 <b>+${q.bonus} 次</b> 均已用完，明日 00:00 自动恢复。`;
     if (cardTitle) cardTitle.textContent = "需要今日继续高频规划或 1 对 1 深度定制？";
-    if (cardDesc) cardDesc.innerHTML = `微信扫码在公众号 <b>「俯仰未来」</b> 后台回复 <b>「定制」</b>，即可获取单日不限次通道或专属人工精修方案；您仍可继续编辑和导出当前已生成的行程。`;
-    if (inputRow) inputRow.style.display = "none";
+    if (cardDesc) cardDesc.innerHTML = `1. 微信扫码在公众号 <b>「俯仰未来」</b> 后台回复 <b>「定制」</b> 添加微信获取专属口令<br>2. 将专属口令填入下方即可立即解锁当日高频通道`;
+    if (inputRow) inputRow.style.display = "flex";
+    if (inp) inp.placeholder = "请输入专属定制口令…";
   } else {
     if (title) title.textContent = exhausted ? "今日 3 次免费试用已用完" : "公众号口令解锁更多次数";
     if (lead) lead.innerHTML = exhausted
       ? `您今日的 <b>${totalQuotaToday()} 次</b> 免费试用已用完（明日 00:00 自动恢复）。扫码关注公众号并输入口令，可立即再解锁 <b>+${UNLOCK_BONUS} 次</b> 体验额度。`
       : `每位访客每日默认享有 <b>${DAILY_PLAN_LIMIT} 次</b> 免费试用。扫码关注公众号并输入口令，可立即再解锁 <b>+${UNLOCK_BONUS} 次</b> 体验额度。`;
     if (cardTitle) cardTitle.textContent = `两步免费解锁 +${UNLOCK_BONUS} 次今日额度`;
-    if (cardDesc) cardDesc.innerHTML = `1. 微信扫码关注公众号 <b>「俯仰未来」</b><br>2. 后台回复关键词 <b>「旅行」</b> 获取口令码，填入下方即可立即解锁`;
+    if (cardDesc) cardDesc.innerHTML = `1. 微信扫码关注公众号 <b>「俯仰未来」</b><br>2. 后台回复关键词 <b>「旅行」</b> 获取口令码（或输入专属定制口令），填入下方即可解锁`;
     if (inputRow) inputRow.style.display = "flex";
+    if (inp) inp.placeholder = "请输入公众号口令或专属定制口令…";
   }
   if (msg) { msg.textContent = ""; msg.classList.remove("ok"); }
   if (inp) inp.value = "";
   if (m) m.classList.add("show");
-  if (inp && !alreadyUnlockedExhausted) setTimeout(() => inp.focus(), 80);
+  if (inp) setTimeout(() => inp.focus(), 80);
 }
-function redeemUnlockCode() {
+async function redeemUnlockCode() {
   const inp = document.getElementById("unlockCodeInput");
   const msg = document.getElementById("unlockMsg");
+  const btn = document.getElementById("btnRedeemCode");
   const raw = (inp ? inp.value : "").trim();
   const norm = raw.toUpperCase();
   if (!norm) {
     msg.classList.remove("ok"); msg.textContent = "请输入口令码"; return;
   }
-  const matched = VALID_UNLOCK_CODES.find(c => c.toUpperCase() === norm);
-  if (!matched) {
-    msg.classList.remove("ok"); msg.textContent = "口令不正确，请确认公众号「俯仰未来」回复「旅行」获取的口令"; return;
-  }
   const q = getQuota();
   if (q.usedCodes.includes(norm)) {
     msg.classList.remove("ok"); msg.textContent = "该口令今日已兑换过，明日可重新使用"; return;
   }
-  q.bonus += UNLOCK_BONUS;
-  q.usedCodes.push(norm);
-  saveQuota(q);
-  msg.classList.add("ok");
-  msg.textContent = `解锁成功！今日剩余规划次数已增至 ${remainingQuota()} 次`;
-  toast(`口令解锁成功，今日额度 +${UNLOCK_BONUS} 次`);
-  setTimeout(() => document.getElementById("quotaModal").classList.remove("show"), 900);
+  // 1. 优先校验免费公众号口令（+10 次，离线即刻生效）
+  const matched = VALID_UNLOCK_CODES.find(c => c.toUpperCase() === norm);
+  if (matched) {
+    q.bonus += UNLOCK_BONUS;
+    q.usedCodes.push(norm);
+    saveQuota(q);
+    msg.classList.add("ok");
+    msg.textContent = `解锁成功！今日剩余规划次数已增至 ${remainingQuota()} 次`;
+    toast(`口令解锁成功，今日额度 +${UNLOCK_BONUS} 次`);
+    setTimeout(() => document.getElementById("quotaModal").classList.remove("show"), 900);
+    return;
+  }
+  // 2. 走后端校验专属定制口令（口令仅存服务端，前端源码不可见）
+  if (API_BASE && !API_BASE.includes("xxxx")) {
+    if (btn) { btn.disabled = true; btn.textContent = "验证中…"; }
+    try {
+      const r = await fetch(API_BASE + "/api/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: raw })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.ok) {
+        const bonus = Number(data.bonus) || 100;
+        q.bonus += bonus;
+        q.vipCode = norm;
+        q.usedCodes.push(norm);
+        saveQuota(q);
+        msg.classList.add("ok");
+        msg.textContent = `专属定制通道已解锁！今日剩余规划次数已增至 ${remainingQuota()} 次`;
+        toast(`专属通道解锁成功，今日额度 +${bonus} 次`);
+        setTimeout(() => document.getElementById("quotaModal").classList.remove("show"), 900);
+        return;
+      }
+    } catch (e) {
+      console.warn("redeem api failed:", e);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "立即解锁"; }
+    }
+  }
+  msg.classList.remove("ok");
+  msg.textContent = "口令不正确，请确认公众号「俯仰未来」回复「旅行」或私域获取的专属口令";
 }
 const btnOpenUnlockEl = document.getElementById("btnOpenUnlock");
 if (btnOpenUnlockEl) btnOpenUnlockEl.onclick = () => showQuotaModal(false);
@@ -3731,12 +3765,18 @@ function trackEvent(event, payload = {}) {
  * ===================================================================== */
 // 后端地址：部署后用 cloudflared / 正式域名替换；本地测试留空则走正则 fallback
 const API_BASE = "https://api.ist0neb0y.com";  // 正式域名（命名隧道永久固定）
+function aiHeaders() {
+  const h = { "Content-Type": "application/json" };
+  const vip = getQuota().vipCode;
+  if (vip) h["X-VIP-Code"] = vip;
+  return h;
+}
 async function parseSentenceRemote(text) {
   if (!API_BASE || API_BASE.includes("xxxx")) return parseSentence(text);  // 未配置时降级
   try {
     const r = await fetch(API_BASE + "/api/parse", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: aiHeaders(),
       body: JSON.stringify({ text })
     });
     if (r.status === 429) {
@@ -3777,7 +3817,7 @@ async function fetchAiCity(city, days, hasElderly, hasChild, month) {
   }
   const r = await fetch(API_BASE + "/api/sights", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: aiHeaders(),
     body: JSON.stringify({ city, days, hasElderly: !!hasElderly, hasChild: !!hasChild, month })
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3791,7 +3831,7 @@ async function fetchAiLeg(from, to) {
   }
   const r = await fetch(API_BASE + "/api/leg", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: aiHeaders(),
     body: JSON.stringify({ from, to })
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
