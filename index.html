@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅行规划管家 · Obsidian Atlas</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -56,11 +56,13 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
     height: 100%;
+    height: 100dvh;
     font-family: var(--font-sans);
     background: var(--bg-canvas);
     color: var(--ink-1);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   body { display: flex; flex-direction: column; overflow: hidden; }
@@ -909,13 +911,104 @@
   }
 
   @media (max-width: 960px) {
-    header { padding: 0 14px; }
-    .hero h1 { font-size: 28px; }
-    .feature-row { grid-template-columns: repeat(2, 1fr); }
-    .result-main { display: flex; flex-direction: column; overflow: auto; }
-    .map-pane { position: relative; flex: 0 0 42vh; order: 1; }
-    .timeline-pane { position: static; width: 100%; border-radius: 0; border-left: none; border-right: none; order: 2; }
-    .city-tabs { left: 12px; max-width: calc(100% - 24px); }
+    header {
+      height: auto; flex: 0 0 auto; min-height: 52px;
+      padding: 10px 14px;
+      flex-wrap: wrap; gap: 8px 10px;
+    }
+    header .brand { font-size: 14.5px; gap: 8px; flex: 1 1 auto; }
+    header .brand small { max-width: 52vw; }
+    header .actions {
+      width: 100%;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; padding-bottom: 2px;
+      gap: 6px;
+    }
+    header .actions::-webkit-scrollbar { display: none; }
+    header .actions .btn-head { flex: 0 0 auto; white-space: nowrap; padding: 6px 10px; font-size: 12px; }
+    /* 仅 1 个按钮（如欢迎页「帮助」）时不单独换行，保持清爽单行顶栏 */
+    header .actions:has(> :only-child) { width: auto; padding-bottom: 0; }
+
+    /* 欢迎页移动端自适应（支持软键盘与小屏滚动） */
+    #screen-welcome {
+      justify-content: flex-start; overflow-y: auto;
+      padding: 28px 16px calc(32px + env(safe-area-inset-bottom, 0px));
+    }
+    .hero-eyebrow { margin-bottom: 14px; font-size: 11.5px; }
+    .hero h1 { font-size: 25px; line-height: 1.28; }
+    .hero .sub { font-size: 13px; margin-bottom: 22px; }
+    .ask-box { padding: 16px; border-radius: 16px; }
+    .ask-input textarea { font-size: 16px; height: 108px; }
+    .ask-foot { flex-direction: column; align-items: stretch; gap: 12px; }
+    .examples { gap: 6px; }
+    .example-chip { font-size: 12px; padding: 6px 11px; }
+    .btn-go { width: 100%; justify-content: center; padding: 12px 18px; font-size: 15px; }
+    .feature-row { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }
+    .feature { padding: 11px 10px; font-size: 12px; }
+
+    /* 向导页移动端：表单单列展开、防 iOS 自动放大 */
+    #screen-chat { padding: 16px 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+    .step-dots { gap: 4px; margin-bottom: 14px; justify-content: space-between; }
+    .step-pill { padding: 4px 8px 4px 5px; font-size: 11.5px; gap: 5px; }
+    .step-pill .step-num { width: 18px; height: 18px; font-size: 10.5px; }
+    .step-line { max-width: 18px; }
+    .ai-card { padding: 16px; border-radius: 14px; }
+    .ai-say { font-size: 14px; margin-bottom: 14px; padding-bottom: 12px; }
+    .form-grid { grid-template-columns: 1fr; gap: 12px; }
+    .field input, .field select, .field textarea { font-size: 15px; padding: 9px 11px; }
+    .date-range { flex-wrap: wrap; gap: 6px; }
+    .date-range input[type="date"] { flex: 1 1 128px; font-size: 13.5px; padding: 8px; }
+    .tl-bar { height: 52px; }
+    .tl-cap { flex: 0 0 42px; font-size: 10.5px; }
+    .tl-legs-spacer { flex: 0 0 42px; }
+    .tl-seg .nm { font-size: 11.5px; }
+    .tl-seg .dt { font-size: 9.5px; }
+    .tl-leg { font-size: 9.5px; padding: 1px 6px; }
+    .people-row { gap: 8px; }
+    .stepper button { width: 30px; height: 36px; }
+    .budget-opts { grid-template-columns: repeat(2, 1fr); }
+    .pace-opt { min-width: calc(50% - 4px); font-size: 12.5px; padding: 9px 6px; }
+    .chat-nav { margin-top: 14px; }
+    .chat-nav .btn { padding: 10px 16px; font-size: 14px; }
+
+    /* 生成中移动端 */
+    .loading-box { padding: 28px 20px; }
+
+    /* 结果页移动端：上方沉浸地图 + 下方全宽行程卡片流 */
+    .result-main {
+      display: flex; flex-direction: column;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .map-pane {
+      position: relative; flex: 0 0 38dvh;
+      min-height: 240px; max-height: 340px;
+      order: 1; border-bottom: 1px solid var(--border);
+    }
+    .timeline-pane {
+      position: static; width: 100%; height: auto;
+      overflow: visible; order: 2;
+      border-radius: 0; border: none; box-shadow: none;
+      background: var(--bg-canvas); backdrop-filter: none;
+      padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+    .city-tabs {
+      top: 10px; left: 10px; max-width: calc(100% - 62px);
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    }
+    .city-tabs::-webkit-scrollbar { display: none; }
+    .city-tab { flex: 0 0 auto; padding: 5px 12px; font-size: 12px; }
+    .day-head { padding: 10px 12px 10px 14px; flex-wrap: wrap; gap: 6px 8px; }
+    .day-head .weather { margin-left: auto; font-size: 11px; padding: 2px 8px; }
+    .day-body { padding: 10px 12px 12px 14px; }
+    .slot-edit { opacity: .85; }
+    .leg-pill-marker img { transform: scale(.80); transform-origin: center; }
+    .origin-label { transform: scale(.86); transform-origin: left center; }
+
+    /* 抽屉与弹窗移动端适配 */
+    .drawer-mask, .drawer { top: 0; }
+    .drawer { width: 100vw; max-width: 100vw; border-left: none; }
+    .drawer-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .modal { padding: 18px 16px; border-radius: 14px; max-height: 88dvh; }
   }
 </style>
 </head>
