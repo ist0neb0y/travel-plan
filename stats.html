@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>数据看板 · 旅行规划助手</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --bg-elev: rgba(15, 23, 42, 0.78);
+    --bg-card: rgba(18, 27, 46, 0.74);
+    --border: rgba(148, 179, 224, 0.14);
+    --border-strong: rgba(100, 181, 255, 0.34);
+    --text: #EEF4FF;
+    --text-sub: #94A8C7;
+    --text-muted: #647899;
+    --accent: #64B5FF;
+    --accent-soft: rgba(100, 181, 255, 0.16);
+    --gold: #E8B268;
+    --gold-soft: rgba(232, 178, 104, 0.16);
+    --green: #4ADE80;
+    --amber: #FBBF24;
+    --red: #F87171;
+    --radius: 16px;
+    --radius-sm: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(100, 181, 255, 0.14), transparent 62%),
+      radial-gradient(760px 460px at 92% 6%, rgba(232, 178, 104, 0.10), transparent 58%),
+      var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-ico {
+    width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(100, 181, 255, 0.22), rgba(232, 178, 104, 0.16));
+    border: 1px solid var(--border-strong);
+    display: grid; place-items: center; color: var(--accent);
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+  .brand .sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: var(--bg-card);
+    color: var(--text); border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: border-color .18s, background .18s, transform .12s;
+  }
+  .btn:hover { border-color: var(--border-strong); background: rgba(30, 44, 72, 0.85); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, #3B82F6, #64B5FF);
+    border-color: transparent; color: #050911; font-weight: 600;
+  }
+  .btn-primary:hover { filter: brightness(1.06); background: linear-gradient(135deg, #3B82F6, #64B5FF); }
+  .btn-icon-only { padding: 8px 10px; }
+  .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .spin svg { animation: spin .75s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Glass Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 16px;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .section-title {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .section-title svg { width: 16px; height: 16px; color: var(--accent); stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Warning banner */
+  .warn-banner {
+    display: none; align-items: center; gap: 10px;
+    padding: 11px 14px; border-radius: var(--radius-sm); margin-bottom: 14px;
+    background: rgba(251, 191, 36, 0.10); border: 1px solid rgba(251, 191, 36, 0.30);
+    color: #FDE68A; font-size: 12.5px; line-height: 1.5;
+  }
+  .warn-banner.show { display: flex; }
+  .warn-banner code { background: rgba(0,0,0,0.32); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: #FFF; }
+
+  /* Auth Gate */
+  .gate-wrap {
+    min-height: calc(100dvh - 110px);
+    display: grid; place-items: center; padding: 12px 0;
+  }
+  .gate-card {
+    width: 100%; max-width: 390px; padding: 26px 22px; text-align: center;
+  }
+  .gate-ico {
+    width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 15px;
+    background: var(--accent-soft); border: 1px solid var(--border-strong);
+    display: grid; place-items: center; color: var(--accent);
+  }
+  .gate-card h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .gate-card p { font-size: 13px; color: var(--text-sub); margin-bottom: 18px; }
+  .field {
+    width: 100%; background: rgba(7, 11, 20, 0.72);
+    border: 1px solid var(--border); border-radius: 11px;
+    color: var(--text); font-size: 15px; padding: 11px 14px; outline: none;
+    transition: border-color .18s;
+  }
+  .field:focus { border-color: var(--accent); }
+  .gate-opt {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 12px 0 16px; font-size: 12.5px; color: var(--text-sub);
+  }
+  .gate-opt label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .gate-opt input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .gate-err { min-height: 18px; margin-top: 10px; font-size: 12.5px; color: var(--red); }
+  .gate-card .btn-primary { width: 100%; justify-content: center; padding: 11px 16px; font-size: 14.5px; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 680px) {
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  }
+  .kpi {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 15px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--kpi-glow, var(--accent)), transparent);
+    opacity: 0.65;
+  }
+  .kpi-label { font-size: 12px; color: var(--text-sub); display: flex; align-items: center; justify-content: space-between; }
+  .kpi-val { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi-foot { font-size: 11.5px; color: var(--text-muted); }
+
+  /* AI Quota Bar */
+  .quota-card { margin-bottom: 12px; }
+  .quota-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+  .quota-num { font-size: 13px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+  .quota-num b { color: var(--text); font-size: 16px; }
+  .bar-track {
+    height: 9px; border-radius: 99px; background: rgba(148, 179, 224, 0.12); overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; width: 0; border-radius: 99px;
+    background: linear-gradient(90deg, #38BDF8, #64B5FF);
+    transition: width .45s cubic-bezier(.22,1,.36,1);
+  }
+  .bar-fill.warn { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+  .bar-fill.danger { background: linear-gradient(90deg, #EF4444, #F87171); }
+
+  /* Total Strip */
+  .total-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px; margin-bottom: 14px;
+  }
+  @media (max-width: 480px) {
+    .total-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .total-item {
+    background: rgba(12, 19, 34, 0.65);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+  }
+  .total-item span { font-size: 12px; color: var(--text-muted); }
+  .total-item strong { font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* Segmented Tabs */
+  .tabs {
+    display: inline-flex; gap: 4px; padding: 3px;
+    background: rgba(7, 11, 20, 0.66); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .tab {
+    border: none; background: transparent; color: var(--text-sub);
+    font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    transition: background .16s, color .16s;
+  }
+  .tab.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  /* 14-day Chart */
+  .chart-card { margin-bottom: 14px; }
+  .chart-bars {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(22px, 1fr);
+    align-items: end;
+    gap: 6px;
+    height: 156px;
+    padding: 22px 2px 4px;
+    overflow-x: auto;
+  }
+  .bar-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    height: 100%; gap: 5px;
+  }
+  .bar-v { font-size: 10.5px; color: var(--text-sub); font-variant-numeric: tabular-nums; }
+  .bar-stick {
+    width: 100%; max-width: 28px; min-height: 4px; border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #64B5FF, rgba(100, 181, 255, 0.28));
+    transition: height .35s ease;
+  }
+  .bar-col.today .bar-stick {
+    background: linear-gradient(180deg, #E8B268, rgba(232, 178, 104, 0.30));
+  }
+  .bar-d { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+  .bar-col.today .bar-d { color: var(--gold); font-weight: 600; }
+
+  /* Rankings */
+  .rank-list { display: flex; flex-direction: column; gap: 9px; }
+  .rank-row {
+    display: grid; grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 11px;
+    background: rgba(9, 14, 26, 0.52); border: 1px solid rgba(148, 179, 224, 0.08);
+  }
+  .rank-no {
+    width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    background: rgba(148, 179, 224, 0.08); font-variant-numeric: tabular-nums;
+  }
+  .rank-no.top1 { background: rgba(232, 178, 104, 0.22); color: #F5C97B; }
+  .rank-no.top2 { background: rgba(148, 163, 184, 0.22); color: #E2E8F0; }
+  .rank-no.top3 { background: rgba(180, 120, 80, 0.22); color: #E2A27A; }
+  .rank-main { min-width: 0; }
+  .rank-name {
+    font-size: 13.5px; font-weight: 500; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 5px;
+  }
+  .rank-bar { height: 5px; border-radius: 99px; background: rgba(148, 179, 224, 0.10); overflow: hidden; }
+  .rank-bar > i {
+    display: block; height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, rgba(100, 181, 255, 0.55), var(--accent));
+  }
+  .rank-cnt {
+    font-size: 13.5px; font-weight: 700; color: var(--accent);
+    font-variant-numeric: tabular-nums; padding-left: 4px;
+  }
+  .empty {
+    text-align: center; padding: 30px 12px; font-size: 13px; color: var(--text-muted);
+  }
+  .hidden { display: none !important; }
+  .footer-note {
+    text-align: center; margin-top: 18px; font-size: 12px; color: var(--text-muted);
+  }
+  .footer-note a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-ico" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>
+        </svg>
+      </div>
+      <div>
+        <h1>旅行规划 · 数据看板</h1>
+        <div class="sub" id="updatedAt">实时统计</div>
+      </div>
+    </div>
+    <div class="actions hidden" id="topActions">
+      <button class="btn" id="btnRefresh" type="button" title="刷新数据">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span>刷新</span>
+      </button>
+      <button class="btn btn-icon-only hidden" id="btnLock" type="button" title="锁定退出">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 密码验证层 -->
+  <section class="gate-wrap hidden" id="authGate">
+    <div class="card gate-card">
+      <div class="gate-ico">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2>管理员数据看板</h2>
+      <p>请输入 VPS 中配置的 STATS_KEY 访问密码</p>
+      <form id="authForm">
+        <input class="field" id="keyInput" type="password" placeholder="请输入访问密码" autocomplete="current-password" required>
+        <div class="gate-opt">
+          <label><input type="checkbox" id="rememberKey" checked> 本机记住密码</label>
+          <a href="./" style="color:var(--text-muted);text-decoration:none;">返回首页</a>
+        </div>
+        <button class="btn btn-primary" id="btnUnlock" type="submit">进入看板</button>
+        <div class="gate-err" id="authErr"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 看板主体 -->
+  <main id="dashboard" class="hidden">
+    <div class="warn-banner" id="unprotectedWarn">
+      <span>当前尚未设置访问密码。建议在 VPS 的 <code>~/travel-api/.env</code> 中添加 <code>STATS_KEY=你的密码</code>（保存即生效），避免他人直接查看统计数据。</span>
+    </div>
+
+    <section class="kpi-grid">
+      <div class="kpi" style="--kpi-glow:#64B5FF">
+        <div class="kpi-label"><span>今日访问 PV</span></div>
+        <div class="kpi-val" id="kPv">0</div>
+        <div class="kpi-foot" id="kPvSub">独立访客 0</div>
+      </div>
+      <div class="kpi" style="--kpi-glow:#38BDF8">
+        <div class="kpi-label"><span>今日独立 UV</span></div>
+        <div class="kpi-val" id="kUv">0</div>
+        <div class="kpi-foot" id="kUvRate">转化率 0%</div>
+      </div>
+      <div class="kpi" style="--kpi-glow:#E8B268">
+        <div class="kpi-label"><span>今日生成行程</span></div>
+        <div class="kpi-val" id="kPlan">0</div>
+        <div class="kpi-foot" id="kPlanSub">人均 0 次</div>
+      </div>
+      <div class="kpi" style="--kpi-glow:#4ADE80">
+        <div class="kpi-label"><span>今日导出与分享</span></div>
+        <div class="kpi-val" id="kShare">0</div>
+        <div class="kpi-foot" id="kShareSub">长图 0 · MD 0</div>
+      </div>
+    </section>
+
+    <section class="card quota-card">
+      <div class="quota-row">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>今日全站 AI 额度</span>
+        </div>
+        <div class="quota-num"><b id="qUsed">0</b> / <span id="qCap">500</span> 次（<span id="qPct">0%</span>）</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="qBar"></div></div>
+    </section>
+
+    <section class="total-strip">
+      <div class="total-item"><span>累计 PV</span><strong id="tPv">0</strong></div>
+      <div class="total-item"><span>累计行程</span><strong id="tPlan">0</strong></div>
+      <div class="total-item"><span>累计长图</span><strong id="tImg">0</strong></div>
+      <div class="total-item"><span>累计分享</span><strong id="tMd">0</strong></div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="section-head">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+          <span>近 14 天趋势</span>
+        </div>
+        <div class="tabs" id="chartTabs">
+          <button class="tab active" data-metric="pv" type="button">PV</button>
+          <button class="tab" data-metric="uv" type="button">UV</button>
+          <button class="tab" data-metric="plan" type="button">行程</button>
+        </div>
+      </div>
+      <div class="chart-bars" id="chartBars"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <div class="section-title">
+          <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+          <span>热门排行榜 Top 15</span>
+        </div>
+        <div class="tabs" id="rankTabs">
+          <button class="tab active" data-rank="topRoutes" type="button">路线</button>
+          <button class="tab" data-rank="topDests" type="button">目的地</button>
+          <button class="tab" data-rank="topOrigins" type="button">出发地</button>
+        </div>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </section>
+
+    <div class="footer-note">
+      <a href="./">返回旅行规划首页</a> · 数据来源 api.ist0neb0y.com
+    </div>
+  </main>
+</div>
+
+<script>
+const API_STATS = "https://api.ist0neb0y.com/api/stats";
+const STORAGE_KEY = "travel-stats-key";
+let state = { data: null, metric: "pv", rankTab: "topRoutes" };
+
+function getSavedKey() {
+  return localStorage.getItem(STORAGE_KEY) || sessionStorage.getItem(STORAGE_KEY) || "";
+}
+function saveKey(k, persist) {
+  localStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(STORAGE_KEY);
+  if (!k) return;
+  (persist ? localStorage : sessionStorage).setItem(STORAGE_KEY, k);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function fmt(n) { return Number(n || 0).toLocaleString("zh-CN"); }
+
+function showGate(errMsg) {
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("topActions").classList.add("hidden");
+  document.getElementById("authGate").classList.remove("hidden");
+  document.getElementById("authErr").textContent = errMsg || "";
+  setTimeout(() => document.getElementById("keyInput").focus(), 60);
+}
+
+function showDashboard(d) {
+  state.data = d;
+  document.getElementById("authGate").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("topActions").classList.remove("hidden");
+  document.getElementById("btnLock").classList.toggle("hidden", !d.keyProtected);
+  document.getElementById("unprotectedWarn").classList.toggle("show", !d.keyProtected);
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  document.getElementById("updatedAt").textContent = `更新于 ${hh}:${mm}:${ss}`;
+
+  const t = d.today || {};
+  const tot = d.total || {};
+  const pv = t.pv || 0, uv = t.uv || 0, plan = t.plan || 0;
+  const img = t.exportImg || 0, md = t.shareMd || 0;
+
+  document.getElementById("kPv").textContent = fmt(pv);
+  document.getElementById("kPvSub").textContent = `独立访客 ${fmt(uv)}`;
+  document.getElementById("kUv").textContent = fmt(uv);
+  const mob = t.mobile || 0, desk = t.desktop || 0;
+  document.getElementById("kUvRate").textContent = (mob || desk) ? `手机 ${fmt(mob)} · 电脑 ${fmt(desk)}` : `今日访客`;
+  document.getElementById("kPlan").textContent = fmt(plan);
+  document.getElementById("kPlanSub").textContent = `人均 ${uv ? (plan / uv).toFixed(1) : "0.0"} 次`;
+  document.getElementById("kShare").textContent = fmt(img + md);
+  document.getElementById("kShareSub").textContent = `长图 ${fmt(img)} · MD ${fmt(md)}`;
+
+  const q = d.aiQuotaToday || { used: 0, cap: 500 };
+  const pct = q.cap ? Math.min(100, Math.round((q.used / q.cap) * 100)) : 0;
+  document.getElementById("qUsed").textContent = fmt(q.used);
+  document.getElementById("qCap").textContent = fmt(q.cap);
+  document.getElementById("qPct").textContent = `${pct}%`;
+  const bar = document.getElementById("qBar");
+  bar.style.width = `${pct}%`;
+  bar.classList.toggle("warn", pct >= 65 && pct < 85);
+  bar.classList.toggle("danger", pct >= 85);
+
+  document.getElementById("tPv").textContent = fmt(tot.pv);
+  document.getElementById("tPlan").textContent = fmt(tot.plan);
+  document.getElementById("tImg").textContent = fmt(tot.exportImg);
+  document.getElementById("tMd").textContent = fmt(tot.shareMd);
+
+  renderChart();
+  renderRank();
+}
+
+function renderChart() {
+  const el = document.getElementById("chartBars");
+  const rows = (state.data?.recentDays || []).slice().reverse();
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty" style="width:100%">暂无历史数据，待访客产生记录后自动展示</div>';
+    return;
+  }
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const vals = rows.map(([, v]) => Number(v?.[state.metric] || 0));
+  const maxVal = Math.max(1, ...vals);
+  el.innerHTML = rows.map(([day, v], idx) => {
+    const n = vals[idx];
+    const h = Math.max(4, Math.round((n / maxVal) * 96));
+    const isToday = day === todayStr;
+    return `<div class="bar-col${isToday ? " today" : ""}">
+      <div class="bar-v">${n}</div>
+      <div class="bar-stick" style="height:${h}px"></div>
+      <div class="bar-d">${esc(day.slice(5))}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderRank() {
+  const el = document.getElementById("rankList");
+  const items = state.data?.[state.rankTab] || [];
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">暂无排行数据，用户生成行程后将自动汇总</div>';
+    return;
+  }
+  const maxV = Math.max(1, Number(items[0]?.[1] || 1));
+  el.innerHTML = items.map(([name, cnt], idx) => {
+    const pct = Math.max(6, Math.round((Number(cnt) / maxV) * 100));
+    const cls = idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "";
+    return `<div class="rank-row">
+      <div class="rank-no${cls}">${idx + 1}</div>
+      <div class="rank-main">
+        <div class="rank-name">${esc(name)}</div>
+        <div class="rank-bar"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="rank-cnt">${fmt(cnt)}</div>
+    </div>`;
+  }).join("");
+}
+
+async function loadStats(keyOverride, fromForm) {
+  const key = keyOverride !== undefined ? keyOverride : getSavedKey();
+  const btnRef = document.getElementById("btnRefresh");
+  btnRef.classList.add("spin");
+  try {
+    const headers = key ? { "X-Stats-Key": key } : {};
+    const r = await fetch(API_STATS, { headers });
+    if (r.status === 403) {
+      if (!fromForm) saveKey("", false);
+      showGate(fromForm ? "密码错误，请核对 VPS 的 STATS_KEY" : "");
+      return false;
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    showDashboard(data);
+    return true;
+  } catch (e) {
+    if (fromForm) {
+      document.getElementById("authErr").textContent = "无法连接统计接口，请稍后重试";
+    } else if (!state.data) {
+      showGate("连接统计接口失败，请稍后重试");
+    }
+    return false;
+  } finally {
+    btnRef.classList.remove("spin");
+  }
+}
+
+document.getElementById("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const inp = document.getElementById("keyInput");
+  const btn = document.getElementById("btnUnlock");
+  const key = inp.value.trim();
+  if (!key) return;
+  btn.disabled = true; btn.textContent = "验证中…";
+  document.getElementById("authErr").textContent = "";
+  const ok = await loadStats(key, true);
+  if (ok) saveKey(key, document.getElementById("rememberKey").checked);
+  btn.disabled = false; btn.textContent = "进入看板";
+});
+
+document.getElementById("btnRefresh").addEventListener("click", () => loadStats());
+document.getElementById("btnLock").addEventListener("click", () => {
+  saveKey("", false);
+  state.data = null;
+  document.getElementById("keyInput").value = "";
+  showGate("");
+});
+
+document.getElementById("chartTabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab");
+  if (!b) return;
+  document.querySelectorAll("#chartTabs .tab").forEach(t => t.classList.toggle("active", t === b));
+  state.metric = b.dataset.metric;
+  renderChart();
+});
+
+document.getElementById("rankTabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab");
+  if (!b) return;
+  document.querySelectorAll("#rankTabs .tab").forEach(t => t.classList.toggle("active", t === b));
+  state.rankTab = b.dataset.rank;
+  renderRank();
+});
+
+// 支持 URL 参数 ?key=xxx 快捷打开（加载后自动清除地址栏中的敏感参数）
+const urlKey = new URLSearchParams(location.search).get("key");
+if (urlKey) {
+  saveKey(urlKey, true);
+  history.replaceState(null, "", location.pathname);
+}
+loadStats();
+</script>
+</body>
+</html>
