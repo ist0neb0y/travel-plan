@@ -10,4 +10,5 @@ _test_local.js
 Thumbs.db
 
 # 临时调试
+.tmp/
 *.log

@@ -1108,6 +1108,172 @@
     .drawer-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
     .modal { padding: 18px 16px; border-radius: 14px; max-height: 88dvh; }
   }
+
+  /* ===== 自驾旅居（P0） ===== */
+  .drive-entry {
+    width: 100%; margin-top: 14px; text-align: left;
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, rgba(19, 34, 59, .88), rgba(13, 22, 40, .88));
+    border: 1px solid rgba(100, 181, 255, .34);
+    border-radius: 14px; cursor: pointer; color: var(--ink-1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35), 0 0 26px rgba(100, 181, 255, .08);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .08s ease;
+    backdrop-filter: blur(14px);
+    font-family: inherit;
+  }
+  .drive-entry:hover { border-color: var(--accent); box-shadow: 0 12px 34px rgba(0, 0, 0, .42), 0 0 30px rgba(100, 181, 255, .16); }
+  .drive-entry:active { transform: scale(.995); }
+  .drive-entry-ico {
+    flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 21px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+  }
+  .drive-entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .drive-entry-title { font-size: 14.5px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .drive-entry-tag { font-size: 10.5px; font-weight: 600; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: 999px; padding: 2px 8px; }
+  .drive-entry-sub { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+  .drive-entry-arrow { flex: 0 0 auto; color: var(--accent); font-size: 16px; }
+
+  #screen-drive {
+    align-items: center; overflow-y: auto; padding: 28px 20px 48px;
+    background:
+      radial-gradient(820px 360px at 50% -10%, rgba(56, 139, 253, .12) 0%, rgba(7, 11, 20, 0) 70%),
+      var(--bg-canvas);
+  }
+  .drive-wrap { width: 720px; max-width: 100%; }
+  .drive-card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md); padding: 24px 26px;
+  }
+  .drive-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .drive-hd-ico {
+    width: 30px; height: 30px; border-radius: 9px; flex: 0 0 30px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border);
+  }
+  .drive-hd h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+  .drive-hd-sub { font-size: 13px; color: var(--ink-2); line-height: 1.7; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
+  .drive-examples { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .drive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .drive-grid textarea { resize: vertical; min-height: 54px; font-family: inherit; }
+  .drive-return-box {
+    grid-column: 1 / -1; display: none; gap: 14px 16px;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 14px; border-radius: var(--radius-md);
+    border: 1px dashed var(--border-strong);
+    background: rgba(100, 181, 255, .04);
+  }
+  .drive-check {
+    display: flex; align-items: flex-start; gap: 9px; cursor: pointer;
+    padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: rgba(7, 11, 20, .45);
+    transition: border-color .15s, background-color .15s;
+  }
+  .drive-check:hover { border-color: var(--accent-border); background: rgba(100, 181, 255, .06); }
+  .drive-check input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 16px; cursor: pointer; }
+  .drive-check span { font-size: 12.5px; color: var(--ink-3); line-height: 1.55; }
+  .drive-check b { display: block; color: var(--ink-1); font-weight: 600; margin-bottom: 1px; }
+  .drive-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .drive-actions .btn-go { width: 100%; justify-content: center; padding: 12px 20px; font-size: 15px; }
+  .drive-quota { font-size: 12px; color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
+  .drive-note { margin-top: 14px; font-size: 11.5px; color: var(--ink-3); line-height: 1.7; }
+
+  /* 自驾结果页 */
+  #screen-driveResult { flex-direction: column; }
+  #driveMap { position: absolute; inset: 0; background: #0B1220; }
+  #driveMap .leaflet-tile-pane { filter: invert(93%) hue-rotate(196deg) brightness(0.90) contrast(0.94) saturate(0.72); }
+  #driveMap .leaflet-control-zoom {
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 10px !important; overflow: hidden;
+    box-shadow: var(--shadow-sm) !important; margin: 14px 14px 0 0 !important;
+  }
+  #driveMap .leaflet-control-zoom a {
+    background: rgba(11, 17, 30, .88) !important; color: var(--ink-1) !important;
+    border-bottom: 1px solid var(--border) !important;
+    width: 32px !important; height: 32px !important; line-height: 32px !important;
+  }
+  #driveMap .leaflet-control-zoom a:hover { background: rgba(24, 38, 64, .95) !important; color: var(--accent-hover) !important; }
+  #driveMap .leaflet-control-attribution { background: rgba(7, 11, 20, .72) !important; color: var(--ink-3) !important; font-size: 10.5px !important; }
+  #driveMap .leaflet-control-attribution a { color: var(--ink-2) !important; }
+  #driveMap .leaflet-popup-content-wrapper, #driveMap .leaflet-popup-tip {
+    background: rgba(13, 20, 34, .96) !important; color: var(--ink-1) !important;
+    border: 1px solid var(--border-strong); box-shadow: var(--shadow-md) !important;
+  }
+  #driveMap .leaflet-popup-close-button { color: var(--ink-3) !important; }
+  #driveMap .leaflet-popup-close-button:hover { color: var(--ink-1) !important; }
+  #driveMap .iw { font-size: 12px; line-height: 1.6; }
+  #driveMap .iw b { color: var(--accent-hover); }
+
+  #driveCards { display: flex; flex-direction: column; gap: 12px; }
+  .drive-summary { background: rgba(13, 22, 40, .72); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 14px 15px; }
+  .dsm-title { font-size: 15px; font-weight: 700; color: var(--ink-1); line-height: 1.45; }
+  .dsm-title span { font-size: 11.5px; font-weight: 600; color: var(--accent-hover); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 2px 8px; margin-left: 6px; white-space: nowrap; }
+  .dsm-meta { font-size: 12px; color: var(--ink-2); line-height: 1.6; margin-top: 6px; }
+  .dsm-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+  .drive-warn { font-size: 12px; line-height: 1.65; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 9px 12px; }
+  .drive-section-title { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); margin-top: 4px; }
+  .drive-section-title::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+  .drive-stage, .drive-stay-card {
+    position: relative; overflow: hidden;
+    background: rgba(11, 18, 32, .82);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 13px 12px 16px;
+  }
+  .drive-stage { cursor: pointer; transition: border-color .16s, background-color .16s, box-shadow .16s; }
+  .drive-stage::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--st-color, var(--accent)); }
+  .drive-stage:hover { border-color: var(--border-strong); background: rgba(14, 23, 41, .92); }
+  .drive-stage.active { border-color: var(--accent-border); box-shadow: 0 0 0 1px rgba(100, 181, 255, .22), 0 8px 24px rgba(0, 0, 0, .32); }
+  .drive-stay-card { border-color: var(--gold-border); }
+  .ds-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ds-no { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(100, 181, 255, .12); border: 1px solid var(--accent-border); color: var(--accent-hover); white-space: nowrap; }
+  .dst-badge { background: var(--gold-soft); border-color: var(--gold-border); color: var(--gold); }
+  .ds-route { font-size: 13.5px; font-weight: 600; color: var(--ink-1); line-height: 1.4; }
+  .ds-road { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border-strong); color: var(--ink-2); background: rgba(255, 255, 255, .04); white-space: nowrap; }
+  .ds-road.highway { color: #85C7FF; border-color: rgba(100, 181, 255, .42); background: rgba(100, 181, 255, .10); }
+  .ds-road.national { color: #7FE0BC; border-color: rgba(76, 195, 155, .42); background: rgba(76, 195, 155, .10); }
+  .ds-road.mixed { color: #F2CA88; border-color: rgba(232, 178, 104, .42); background: rgba(232, 178, 104, .10); }
+  .ds-meta { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--accent-hover); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .drive-stay-card .ds-meta { color: var(--gold); }
+  .ds-body { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .ds-date { font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+  .ds-line { display: flex; gap: 8px; font-size: 12px; line-height: 1.65; color: var(--ink-2); }
+  .ds-k { flex: 0 0 55px; color: var(--ink-3); font-size: 11px; font-weight: 600; padding-top: 1px; }
+  .ds-hl { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ds-chip { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 8px; border-radius: 7px; background: rgba(100, 181, 255, .08); border: 1px solid var(--border); color: var(--ink-1); font-size: 11.5px; line-height: 1.45; }
+  .ds-chip small { color: var(--ink-3); font-size: 10.5px; }
+  .ds-camp { margin-top: 4px; padding: 9px 10px; border: 1px dashed rgba(232, 178, 104, .36); border-radius: var(--radius-sm); background: rgba(232, 178, 104, .05); display: flex; flex-direction: column; gap: 5px; }
+  .ds-camp-hd { font-size: 11px; font-weight: 600; color: var(--gold); letter-spacing: .04em; }
+  .ds-camp-item { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 11.5px; color: var(--ink-2); line-height: 1.55; }
+  .ds-camp-item b { color: var(--ink-1); font-weight: 600; }
+  .ds-camp-dist { color: var(--gold); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ds-camp-note { font-size: 10.5px; color: var(--ink-3); line-height: 1.55; }
+  .drive-return-summary { font-size: 12px; line-height: 1.65; color: var(--ink-2); padding: 9px 12px; border-radius: var(--radius-sm); border: 1px dashed rgba(180, 138, 214, .42); background: rgba(180, 138, 214, .07); }
+  .drive-empty { font-size: 12px; color: var(--ink-3); line-height: 1.65; padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--radius-sm); }
+  .drive-tips-card { background: rgba(13, 22, 40, .72); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
+  .drive-tips-card h4 { font-size: 12.5px; font-weight: 600; color: var(--ink-1); margin-bottom: 7px; }
+  .drive-tips-card ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .drive-tips-card li { font-size: 11.5px; color: var(--ink-2); line-height: 1.65; }
+  .drive-disclaimer { font-size: 10.5px; color: var(--ink-3); line-height: 1.65; margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border-subtle); }
+
+  @media (max-width: 960px) {
+    #screen-drive { padding: 16px 12px calc(32px + env(safe-area-inset-bottom, 0px)); }
+    .drive-card { padding: 16px; border-radius: 14px; }
+    .drive-grid { grid-template-columns: 1fr; gap: 12px; }
+    .drive-return-box { grid-template-columns: 1fr; padding: 12px; }
+    .drive-entry { padding: 12px 13px; gap: 10px; }
+    .drive-entry-sub { font-size: 11.5px; }
+    .drive-entry-ico { flex-basis: 38px; width: 38px; height: 38px; font-size: 19px; }
+    .dsm-title { font-size: 14px; }
+    .ds-head { gap: 5px; }
+    .ds-meta { margin-left: 0; flex-basis: 100%; }
+    .ds-line { flex-direction: column; gap: 2px; }
+    .ds-k { flex: none; }
+    .drive-tips-card { padding: 11px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -1238,6 +1404,14 @@
         </button>
       </div>
     </div>
+    <button type="button" class="drive-entry" id="btnDriveEntry">
+      <span class="drive-entry-ico" aria-hidden="true">🚗</span>
+      <span class="drive-entry-main">
+        <span class="drive-entry-title">自驾旅居规划 <span class="drive-entry-tag">全国任意路线 · 免费</span></span>
+        <span class="drive-entry-sub">高速 + 国道分段 · 沿途吃住玩 · 旅居地长停留 · 营地与水源提示 · 返程单独规划</span>
+      </span>
+      <span class="drive-entry-arrow" aria-hidden="true">→</span>
+    </button>
     <div class="quota-strip" id="quotaStrip">
       <span>今日剩余免费试用 <b id="quotaLeft">3</b> / <span id="quotaTotal">3</span> 次</span>
     </div>
@@ -1272,6 +1446,110 @@
       <button class="btn btn-ghost" id="btnPrev">← 上一步</button>
       <div class="spacer"></div>
       <button class="btn btn-primary" id="btnNext">下一步 →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2.5 自驾旅居表单 ================= -->
+<section class="screen" id="screen-drive">
+  <div class="drive-wrap">
+    <div class="drive-card">
+      <div class="drive-hd">
+        <span class="drive-hd-ico" aria-hidden="true">🚗</span>
+        <h2>自驾旅居规划</h2>
+      </div>
+      <div class="drive-hd-sub">按「分段路线 + 停留天数」规划去程，目的地可长停留旅居；返程单独规划；勾选车宿/露营会查询附近营地 POI。</div>
+      <div class="drive-examples">
+        <span class="example-chip drive-ex" data-o="西安" data-d="北海" data-w="重庆、桂林" data-s="30" data-r="1" data-c="1">西安→北海 30 天 · 含返程与露营</span>
+        <span class="example-chip drive-ex" data-o="北京" data-d="大理" data-w="西安、成都" data-s="21" data-r="1" data-c="0">北京→大理 21 天 · 含返程</span>
+        <span class="example-chip drive-ex" data-o="上海" data-d="昆明" data-w="杭州、长沙、贵阳" data-s="14" data-r="0" data-c="1">上海→昆明 14 天 · 含露营</span>
+      </div>
+      <div class="drive-grid">
+        <div class="field">
+          <label for="d_origin">出发地</label>
+          <input id="d_origin" type="text" maxlength="24" placeholder="例如：西安" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="d_dest">目的地 / 旅居地</label>
+          <input id="d_dest" type="text" maxlength="24" placeholder="例如：北海" autocomplete="off">
+        </div>
+        <div class="field full">
+          <label for="d_waypoints">途经城市（可选，最多 6 个，用顿号或逗号分隔）</label>
+          <input id="d_waypoints" type="text" maxlength="120" placeholder="例如：重庆、桂林" autocomplete="off">
+          <div class="field-hint">按填写顺序分段；不填则由 AI 直接规划沿途合理过夜点。</div>
+        </div>
+        <div class="field">
+          <label for="d_start">出发日期</label>
+          <input id="d_start" type="date">
+        </div>
+        <div class="field">
+          <label for="d_stay">旅居地停留天数</label>
+          <input id="d_stay" type="number" min="1" max="365" step="1" value="30">
+        </div>
+        <div class="field">
+          <label for="d_roadpref">道路偏好</label>
+          <select id="d_roadpref">
+            <option value="mixed">高速 + 国道结合</option>
+            <option value="highway">高速优先</option>
+            <option value="national">国道优先</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>车宿 / 露营</label>
+          <label class="drive-check" for="d_camping">
+            <input id="d_camping" type="checkbox">
+            <span><b>查询沿途与旅居地附近营地 POI</b>结果以现场和电话为准，不含实时开放状态</span>
+          </label>
+        </div>
+        <div class="field full">
+          <label>返程规划</label>
+          <label class="drive-check" for="d_return">
+            <input id="d_return" type="checkbox">
+            <span><b>返程单独规划</b>可单独设定返程出发日、终点与道路偏好</span>
+          </label>
+        </div>
+        <div class="drive-return-box" id="d_returnBox">
+          <div class="field">
+            <label for="d_return_date">返程出发日（可选）</label>
+            <input id="d_return_date" type="date">
+          </div>
+          <div class="field">
+            <label for="d_return_end">返程终点（默认出发地）</label>
+            <input id="d_return_end" type="text" maxlength="24" placeholder="默认返回出发地" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="d_return_pref">返程道路偏好</label>
+            <select id="d_return_pref">
+              <option value="mixed">高速 + 国道结合</option>
+              <option value="highway">高速优先</option>
+              <option value="national">国道优先</option>
+            </select>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="d_notes">其他要求（可选）</label>
+          <textarea id="d_notes" rows="2" maxlength="200" placeholder="例如：带宠物、少走夜路、不去高海拔、想吃海鲜"></textarea>
+        </div>
+      </div>
+      <div class="form-error" id="d_error"></div>
+      <div class="drive-actions">
+        <button class="btn-go" id="btnDriveSubmit" type="button">生成自驾方案 ✨</button>
+        <div class="drive-quota" id="dQuotaHint"></div>
+      </div>
+      <div class="drive-note">里程与驾驶时长优先使用地图路线接口测算，失败时按道路类型估算并明确标注；营地 POI 有每日查询上限，超限会降级提示 · 本工具为免费引流工具，结果仅供参考。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4.5 自驾结果页 ================= -->
+<section class="screen" id="screen-driveResult">
+  <div class="result-main">
+    <div class="timeline-pane">
+      <div id="driveCards"></div>
+    </div>
+    <div class="map-pane">
+      <div id="driveMap"></div>
+      <div class="map-fallback" id="driveMapFallback">地图底图加载失败，请检查网络连接后刷新页面。</div>
     </div>
   </div>
 </section>
@@ -3774,7 +4052,7 @@ function trackEvent(event, payload = {}) {
  * 事件绑定
  * ===================================================================== */
 // 后端地址：部署后用 cloudflared / 正式域名替换；本地测试留空则走正则 fallback
-const API_BASE = "https://api.ist0neb0y.com";  // 正式域名（命名隧道永久固定）
+const API_BASE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "http://127.0.0.1:3000" : "https://api.ist0neb0y.com";  // 本地联调走本机后端，正式环境走命名隧道域名
 function aiHeaders() {
   const h = { "Content-Type": "application/json" };
   const vip = getQuota().vipCode;
@@ -3990,5 +4268,6 @@ if (askBoxEl) {
   } catch (e) {}
 })();
 </script>
+<script src="js/drive.js"></script>
 </body>
 </html>
