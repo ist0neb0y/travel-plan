@@ -695,9 +695,9 @@ function openDriveFromHome(text, preset) {
       const inp = document.getElementById('askInput');
       if (!inp) return;
       inp.value = c.dataset.t || '';
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-      const btn = document.getElementById('btnStart');
-      if (btn) btn.click();
+      inp.dispatchEvent(new Event('input', { bubbles: true }));  // 只填入示例，给用户修改机会，不自动开始规划
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
     };
   });
   document.querySelectorAll('.drive-ex').forEach(c => {

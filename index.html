@@ -4401,8 +4401,12 @@ document.getElementById("btnStart").onclick = async () => {
   renderChat();
 };
 document.querySelectorAll("#exFree .example-chip").forEach(c => c.onclick = () => {
-  document.getElementById("askInput").value = c.dataset.t;
-  document.getElementById("btnStart").click();
+  const inp = document.getElementById("askInput");
+  if (!inp) return;
+  inp.value = c.dataset.t || "";
+  inp.dispatchEvent(new Event("input", { bubbles: true }));  // 只填入示例，给用户修改机会，不自动开始规划
+  inp.focus();
+  try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
 });
 document.getElementById("btnPrev").onclick = () => { if (S.step > 1) { S.step--; renderChat(); } };
 document.getElementById("btnNext").onclick = () => {
@@ -4457,6 +4461,6 @@ if (askBoxEl) {
   } catch (e) {}
 })();
 </script>
-<script src="js/drive.js?v=20261224-4"></script>
+<script src="js/drive.js?v=20261224-5"></script>
 </body>
 </html>
