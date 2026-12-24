@@ -536,14 +536,16 @@ async function exportDriveAsImage() {
 
 /* ============ 首页统一输入 → 自驾表单预填 ============ */
 function parseDriveSentence(text) {
-  const raw = String(text || '').trim();
+  const rawFull = String(text || '').trim();
+  // 偏好短语（“喜欢人文景观”）不参与地点识别，避免被当成起点/终点
+  const raw = rawFull.replace(/喜欢[^，,。；;、\s到至去]{1,8}/g, ' ');
   const preset = {
     origin: '', destination: '', waypoints: [],
     startDate: dAddDays(dYmd(new Date()), 7), stayDays: 30,
-    roadPref: 'mixed', camping: false, notes: raw.slice(0, 200),
+    roadPref: 'mixed', camping: false, notes: rawFull.slice(0, 200),
     returnTrip: { enabled: false, departDate: null, endCity: '', roadPref: 'mixed' }
   };
-  if (!raw) { preset.notes = ''; return preset; }
+  if (!rawFull) { preset.notes = ''; return preset; }
   const cleanPlace = s => String(s || '')
     .replace(/^[\s:：,，。;；]+/, '')
     .replace(/[，。；;,.!！?？\s]+$/g, '')
@@ -613,6 +615,15 @@ function parseDriveSentence(text) {
   }
   return preset;
 }
+/* AI 的 notes 可能漏掉偏好短语，补回本地原文里的“喜欢X” */
+function mergeDriveNotes(base, rawText) {
+  const notes = String(base || '');
+  const extra = (String(rawText || '').match(/喜欢[^，,。；;、\s到至去]{1,8}/g) || [])
+    .filter((p, i, arr) => arr.indexOf(p) === i)
+    .filter(p => !notes.includes(p) && !notes.includes(p.slice(2)));
+  if (!extra.length) return notes;
+  return (notes ? notes + '；' : '') + extra.join('、');
+}
 function mergeDrivePreset(local, ai) {
   const has = v => v !== null && v !== undefined && v !== '';
   const pick = (a, b) => has(a) ? a : b;
@@ -628,7 +639,7 @@ function mergeDrivePreset(local, ai) {
     stayDays: Number.isInteger(ai.stayDays) ? ai.stayDays : local.stayDays,
     roadPref: road(ai.roadPref) || local.roadPref,
     camping: typeof ai.camping === 'boolean' ? ai.camping : local.camping,
-    notes: pick(ai.notes, local.notes),
+    notes: mergeDriveNotes(pick(ai.notes, local.notes), local.notes),
     returnTrip: {
       enabled: typeof ret.enabled === 'boolean' ? ret.enabled : !!localRet.enabled,
       departDate: pick(ret.departDate, localRet.departDate),

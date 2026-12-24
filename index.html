@@ -267,14 +267,20 @@
   .mode-card-disabled:hover { border-color: var(--border); background: rgba(14, 21, 36, .80); }
   .mode-card-disabled:active { transform: none; }
   .mode-card-disabled::after { display: none; }
-  .ask-drive-hint {
-    margin-top: 9px; font-size: 11.5px; color: var(--ink-3); line-height: 1.7;
-    padding: 8px 10px; border-radius: var(--radius-sm);
-    background: rgba(232, 178, 104, .05); border: 1px dashed rgba(232, 178, 104, .22);
+  .pref-guide {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    margin-top: 10px; text-align: left;
   }
-  .ask-drive-hint[hidden] { display: none; }
-  .adh-tag { color: var(--gold); font-weight: 600; }
-  .adh-sep { color: var(--ink-3); margin: 0 5px; opacity: .6; }
+  .pref-label { font-size: 11px; color: var(--ink-3); margin-right: 2px; white-space: nowrap; }
+  .pref-chip {
+    display: inline-flex; align-items: center; padding: 4px 9px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: rgba(148, 184, 232, .05); color: var(--ink-2);
+    font-size: 11.5px; line-height: 1.35; cursor: pointer; user-select: none;
+    transition: border-color .16s ease, background-color .16s ease, color .16s ease;
+  }
+  .pref-chip:hover { border-color: var(--accent-border); background: var(--accent-soft); color: var(--ink-1); }
+  .pref-chip.active { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
   .examples[hidden] { display: none; }
   .ask-box {
     --mx: 50%; --my: 50%;
@@ -1094,7 +1100,6 @@
     .mode-card-sub { font-size: 10px; margin-top: 2px; }
     .mode-card-tag { font-size: 9px; padding: 0 4px; }
     .mode-card::after { top: 8px; right: 8px; width: 12px; height: 12px; }
-    .ask-drive-hint { font-size: 11px; padding: 7px 9px; }
     .ask-box { padding: 16px; border-radius: 16px; }
     .ask-input textarea { font-size: 16px; height: 108px; }
     .ask-foot { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -1463,7 +1468,15 @@
       <div class="ask-input">
         <textarea id="askInput" placeholder="一句话告诉我你的旅行想法…&#10;&#10;例如：“带爸妈去杭州看西湖，五一出发，4天”"></textarea>
       </div>
-      <div class="ask-drive-hint" id="driveBenefit" hidden><span class="adh-tag">全国任意路线 · 免费</span><span class="adh-sep">｜</span>高速 + 国道分段 · 沿途吃住玩 · 旅居地长停留 · 营地与水源提示 · 返程单独规划</div>
+      <div class="pref-guide" id="prefGuide" aria-label="旅行偏好">
+        <span class="pref-label">偏好</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="人文景观">人文景观</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="自然景观">自然景观</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="美食">美食</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="购物">购物</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="慢节奏">慢节奏</span>
+        <span class="pref-chip" role="button" tabindex="0" data-pref="小众景点">小众景点</span>
+      </div>
       <div class="ask-foot">
         <div class="examples" id="exFree">
           <span class="example-chip" data-t="北京5日，2大1小，爱吃美食">北京5日亲子</span>
@@ -2003,7 +2016,7 @@ function parseSentence(text) {
   else if (/赶时间|直飞|尽量飞机|坐飞机|航班优先/.test(text)) r.transportPref = "preferFlight";
 
   // 备注关键词
-  ["美食", "博物馆", "不吃辣", "无障碍", "拍照", "徒步", "购物"].forEach(k => { if (text.includes(k)) r.notes.push(k); });
+  ["美食", "博物馆", "不吃辣", "无障碍", "拍照", "徒步", "购物", "人文景观", "自然景观", "历史古迹", "慢节奏", "小众景点"].forEach(k => { if (text.includes(k)) r.notes.push(k); });
   return r;
 }
 
@@ -4271,19 +4284,54 @@ function applyHomeMode(mode) {
   if (inp) {
     inp.placeholder = HOME_MODE_META[mode].placeholder;
     inp.value = homeDrafts[mode] || "";
+    syncPrefChips();
   }
   const exFree = document.getElementById("exFree");
   const exDrive = document.getElementById("exDrive");
-  const benefit = document.getElementById("driveBenefit");
   if (exFree) exFree.hidden = mode !== "free";
   if (exDrive) exDrive.hidden = mode !== "drive";
-  if (benefit) benefit.hidden = mode !== "drive";
 }
 document.querySelectorAll('input[name="travelMode"]').forEach(r => {
   r.addEventListener("change", () => { if (r.checked && !r.disabled) applyHomeMode(r.value); });
 });
+/* 偏好短语：chip 写入的“喜欢X”，也兼容用户自己输入的“喜欢…” */
+function prefPhrases(text) {
+  const m = String(text || "").match(/喜欢[^，,。；;、\s到至去]{1,8}/g);
+  return m ? [...new Set(m)] : [];
+}
+/* AI 返回的 notes 可能漏掉偏好，补回输入里出现过的偏好短语 */
+function mergePrefNotes(notes, text) {
+  const list = Array.isArray(notes) ? notes.slice() : [];
+  const joined = list.join("、");
+  prefPhrases(text).forEach(p => {
+    if (!joined.includes(p) && !joined.includes(p.slice(2))) list.push(p);
+  });
+  return list;
+}
+document.querySelectorAll(".pref-chip").forEach(c => c.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); }
+}));
+function syncPrefChips() {
+  const inp = document.getElementById("askInput");
+  const value = inp ? inp.value : "";
+  document.querySelectorAll(".pref-chip").forEach(c => {
+    c.classList.toggle("active", value.includes("喜欢" + c.dataset.pref));
+  });
+}
+document.querySelectorAll(".pref-chip").forEach(c => c.onclick = () => {
+  const inp = document.getElementById("askInput");
+  if (!inp) return;
+  const phrase = "喜欢" + c.dataset.pref;
+  const parts = inp.value.split(/[，,]/).map(s => s.trim()).filter(Boolean);
+  const i = parts.indexOf(phrase);
+  if (i >= 0) parts.splice(i, 1); else parts.push(phrase);
+  inp.value = parts.join("，");
+  inp.dispatchEvent(new Event("input", { bubbles: true }));
+  inp.focus();
+});
 document.getElementById("askInput").addEventListener("input", e => {
   homeDrafts[homeMode] = e.target.value;
+  syncPrefChips();
 });
 applyHomeMode("free");
 
@@ -4330,7 +4378,7 @@ document.getElementById("btnStart").onclick = async () => {
   btn.disabled = false; btn.innerHTML = `<span>开始规划</span>${ICONS.arrow}`;
   // 容错：DeepSeek 偶尔把数组字段输出为空对象 {}，需重置为 []
   const cities = Array.isArray(r.cities) ? r.cities : [];
-  const notes = Array.isArray(r.notes) ? r.notes : [];
+  const notes = mergePrefNotes(r.notes, text);
   // 日期兑底：AI 未填则从今天起推算 days 天
   const today = new Date();
   const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -4409,6 +4457,6 @@ if (askBoxEl) {
   } catch (e) {}
 })();
 </script>
-<script src="js/drive.js?v=20261224-3"></script>
+<script src="js/drive.js?v=20261224-4"></script>
 </body>
 </html>
