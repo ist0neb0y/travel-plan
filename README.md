@@ -53,7 +53,7 @@ travel-plan/
 
 ```bash
 # SSH 进 VPS
-ssh ubuntu@62.234.93.69
+ssh ubuntu@118.193.34.143
 cd ~/travel-api
 
 # 查看状态
