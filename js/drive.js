@@ -547,7 +547,7 @@ function parseDriveSentence(text) {
   const cleanPlace = s => String(s || '')
     .replace(/^[\s:：,，。;；]+/, '')
     .replace(/[，。；;,.!！?？\s]+$/g, '')
-    .replace(/^(?:去|到|往|前往)/, '')
+    .replace(/^(?:去|到|至|往|前往)/, '')
     .trim().slice(0, 20);
   const cutTail = s => String(s || '')
     .replace(/(?:途经|经过|顺路|沿途玩|沿途去|中途|旅居|停留|住|呆|待|玩|含返程|返程|回程|露营|车宿|\d+\s*天).*$/, '')
@@ -558,14 +558,25 @@ function parseDriveSentence(text) {
   if (/(国道|不走高速|少走高速|省道)/.test(raw)) preset.roadPref = 'national';
   else if (/(高速优先|全程高速|尽量走高速|多走高速)/.test(raw)) preset.roadPref = 'highway';
 
-  // 出发地：优先匹配 “X出发”，否则匹配 “从X自驾/去/到”
-  let m = raw.match(/(?:从)?([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:出发|启程|动身)/);
-  if (!m) m = raw.match(/从([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:自驾|开车|走|去|到|前往)/);
-  if (m) preset.origin = cleanPlace(cutTail(m[1]));
+  // 起止点简写：例如 “西安至北海 / 西安→北海 / 西安到北海”
+  const pair = raw.match(/(?:从|由|自)?([\u4e00-\u9fa5A-Za-z·]{2,12})\s*(?:至|到|→|->|—|－)\s*([\u4e00-\u9fa5A-Za-z·]{2,12})/);
+  if (pair) {
+    preset.origin = cleanPlace(cutTail(pair[1]));
+    preset.destination = cleanPlace(cutTail(pair[2]));
+  } else {
+    // 明确字段优先：起点/出发地、终点/目的地/旅居地
+    const explicitOrigin = raw.match(/(?:起点|出发地|出发城市)\s*[:：为是]?\s*([\u4e00-\u9fa5A-Za-z·]{2,12})/);
+    const explicitDest = raw.match(/(?:终点|目的地|旅居地|目的地城市)\s*[:：为是]?\s*([\u4e00-\u9fa5A-Za-z·]{2,12})/);
+    // 出发地：优先匹配 “X出发”，否则匹配 “从X自驾/去/到”
+    let m = explicitOrigin || raw.match(/(?:从)?([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:出发|启程|动身)/);
+    if (!m) m = raw.match(/从([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:自驾|开车|走|去|到|前往)/);
+    if (m) preset.origin = cleanPlace(cutTail(m[1]));
 
-  // 目的地：匹配 “去/到/前往 + 城市”
-  m = raw.match(/(?:自驾|开车|出发)?(?:去|到|前往|目的地(?:是|为)?|终点(?:是|为)?)([\u4e00-\u9fa5A-Za-z·]{2,12})/);
-  if (m) preset.destination = cleanPlace(cutTail(m[1]));
+    // 目的地：明确字段优先，否则匹配 “去/到/至/前往 + 城市”
+    m = explicitDest || raw.match(/(?:自驾|开车|出发)?(?:去|到|至|前往|目的地(?:是|为)?|终点(?:是|为)?)([\u4e00-\u9fa5A-Za-z·]{2,12})/);
+    if (m) preset.destination = cleanPlace(cutTail(m[1]));
+  }
+  let m = null;
 
   // 途经城市：匹配 “途经/经过/顺路/中途 + 城市列表”
   m = raw.match(/(?:途经|经过|顺路|沿途玩|沿途去|中途(?:玩|去|停)?)[:：]?([^，。；;,.!！?？]+)/);
@@ -575,9 +586,18 @@ function parseDriveSentence(text) {
       .filter(x => x && x !== preset.origin && x !== preset.destination).slice(0, 6);
   }
 
-  // 旅居天数
-  m = raw.match(/旅居\s*(\d{1,3})\s*天/) || raw.match(/(?:停留|住|呆|待|玩)\s*(\d{1,3})\s*天/) || raw.match(/(\d{1,3})\s*天/);
-  if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 365) preset.stayDays = n; }
+  // 旅居天数：先识别“半个月/一周/中文数字”，再识别阿拉伯数字
+  const cnStay = raw.match(/(?:旅居|停留|住|呆|待|玩)\s*(半个月|一周|[一二两三四五六七八九十]{1,3})\s*天?/);
+  if (cnStay) {
+    const token = cnStay[1];
+    const cnMap = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+    const cnNumber = s => s === '十' ? 10 : s.length === 1 ? cnMap[s] : s.endsWith('十') ? cnMap[s[0]] * 10 : s.startsWith('十') ? 10 + (cnMap[s[1]] || 0) : null;
+    const n = token === '半个月' ? 15 : token === '一周' ? 7 : cnNumber(token);
+    if (n >= 1 && n <= 365) preset.stayDays = n;
+  } else {
+    m = raw.match(/旅居\s*(\d{1,3})\s*天/) || raw.match(/(?:停留|住|呆|待|玩)\s*(\d{1,3})\s*天/) || raw.match(/(\d{1,3})\s*天/);
+    if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 365) preset.stayDays = n; }
+  }
 
   // 出发日期
   const dm = raw.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
@@ -593,8 +613,62 @@ function parseDriveSentence(text) {
   }
   return preset;
 }
-function openDriveFromHome(text) {
-  openDriveForm(false, parseDriveSentence(text));
+function mergeDrivePreset(local, ai) {
+  const has = v => v !== null && v !== undefined && v !== '';
+  const pick = (a, b) => has(a) ? a : b;
+  const road = v => ['highway', 'national', 'mixed'].includes(v) ? v : null;
+  const ret = ai && ai.returnTrip && typeof ai.returnTrip === 'object' ? ai.returnTrip : {};
+  const localRet = local.returnTrip || {};
+  return {
+    ...local,
+    origin: pick(ai.origin, local.origin),
+    destination: pick(ai.destination, local.destination),
+    waypoints: Array.isArray(ai.waypoints) ? ai.waypoints : local.waypoints,
+    startDate: pick(ai.startDate, local.startDate),
+    stayDays: Number.isInteger(ai.stayDays) ? ai.stayDays : local.stayDays,
+    roadPref: road(ai.roadPref) || local.roadPref,
+    camping: typeof ai.camping === 'boolean' ? ai.camping : local.camping,
+    notes: pick(ai.notes, local.notes),
+    returnTrip: {
+      enabled: typeof ret.enabled === 'boolean' ? ret.enabled : !!localRet.enabled,
+      departDate: pick(ret.departDate, localRet.departDate),
+      endCity: pick(ret.endCity, localRet.endCity),
+      roadPref: road(ret.roadPref) || localRet.roadPref || 'mixed'
+    }
+  };
+}
+
+async function parseDriveRemote(text) {
+  if (typeof API_BASE === 'undefined' || !API_BASE || API_BASE.includes('xxxx')) return null;
+  try {
+    const headers = typeof aiHeaders === 'function'
+      ? aiHeaders()
+      : { 'Content-Type': 'application/json' };
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+    let r;
+    try {
+      r = await fetch(API_BASE + '/api/parse-drive', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ text }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    if (r.status === 429) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    return data && data.source === 'ai' ? data : null;
+  } catch (e) {
+    console.warn('drive parse api failed, fallback regex:', e);
+    return null;
+  }
+}
+
+function openDriveFromHome(text, preset) {
+  openDriveForm(false, preset || parseDriveSentence(text));
 }
 
 /* ============ 初始化 ============ */

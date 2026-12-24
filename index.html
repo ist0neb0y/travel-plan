@@ -4289,7 +4289,36 @@ applyHomeMode("free");
 
 document.getElementById("btnStart").onclick = async () => {
   if (homeMode === "drive") {
-    if (typeof openDriveFromHome === "function") openDriveFromHome(document.getElementById("askInput").value);
+    const text = document.getElementById("askInput").value;
+    const btn = document.getElementById("btnStart");
+    const localPreset = typeof parseDriveSentence === "function" ? parseDriveSentence(text) : null;
+    let preset = localPreset;
+    if (text.trim() && typeof parseDriveRemote === "function") {
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true; btn.textContent = "AI 解析中…";
+      try {
+        const ai = await parseDriveRemote(text);
+        if (ai && typeof mergeDrivePreset === "function" && localPreset) {
+          preset = mergeDrivePreset(localPreset, ai);
+        } else if (typeof toast === "function") {
+          toast("AI 解析暂不可用，已用本地规则预填");
+        }
+      } catch (e) {
+        console.warn("drive parse failed:", e);
+        if (typeof toast === "function") toast("AI 解析暂不可用，已用本地规则预填");
+      } finally {
+        btn.disabled = false; btn.innerHTML = oldHtml;
+      }
+    }
+    if (typeof openDriveFromHome === "function") {
+      openDriveFromHome(text, preset);
+    } else if (typeof openDriveForm === "function") {
+      // 旧版 drive.js 缓存时至少打开表单，避免点击无响应
+      openDriveForm(false, preset || undefined);
+      if (typeof toast === "function") toast("自驾脚本版本较旧，已打开空白表单；刷新页面可启用自动预填");
+    } else if (typeof toast === "function") {
+      toast("页面脚本未加载，请刷新后重试");
+    }
     return;
   }
   if (remainingQuota() <= 0) { showQuotaModal(); return; }
@@ -4380,6 +4409,6 @@ if (askBoxEl) {
   } catch (e) {}
 })();
 </script>
-<script src="js/drive.js"></script>
+<script src="js/drive.js?v=20261224-3"></script>
 </body>
 </html>
