@@ -66,12 +66,12 @@ function syncReturnBox() {
   const re = document.getElementById('d_return_end');
   if (o && re && !re.dataset.touched) re.placeholder = '默认返回出发地' + (o.value.trim() ? '：' + o.value.trim() : '');
 }
-function openDriveForm(keepValues) {
+function openDriveForm(keepValues, preset) {
   go('drive');
   setDriveBrand('自驾旅居规划');
   bindDriveHeader();
   const el = id => document.getElementById(id);
-  const f = (keepValues && S.drive && S.drive.form) ? S.drive.form : null;
+  const f = preset || ((keepValues && S.drive && S.drive.form) ? S.drive.form : null);
   if (f) {
     el('d_origin').value = f.origin || '';
     el('d_dest').value = f.destination || '';
@@ -534,16 +534,87 @@ async function exportDriveAsImage() {
   }
 }
 
+/* ============ 首页统一输入 → 自驾表单预填 ============ */
+function parseDriveSentence(text) {
+  const raw = String(text || '').trim();
+  const preset = {
+    origin: '', destination: '', waypoints: [],
+    startDate: dAddDays(dYmd(new Date()), 7), stayDays: 30,
+    roadPref: 'mixed', camping: false, notes: raw.slice(0, 200),
+    returnTrip: { enabled: false, departDate: null, endCity: '', roadPref: 'mixed' }
+  };
+  if (!raw) { preset.notes = ''; return preset; }
+  const cleanPlace = s => String(s || '')
+    .replace(/^[\s:：,，。;；]+/, '')
+    .replace(/[，。；;,.!！?？\s]+$/g, '')
+    .replace(/^(?:去|到|往|前往)/, '')
+    .trim().slice(0, 20);
+  const cutTail = s => String(s || '')
+    .replace(/(?:途经|经过|顺路|沿途玩|沿途去|中途|旅居|停留|住|呆|待|玩|含返程|返程|回程|露营|车宿|\d+\s*天).*$/, '')
+    .trim();
+
+  if (/(露营|车宿|房车|住车上)/.test(raw)) preset.camping = true;
+  if (/(返程|回程|往返|来回|原路返回)/.test(raw)) preset.returnTrip.enabled = true;
+  if (/(国道|不走高速|少走高速|省道)/.test(raw)) preset.roadPref = 'national';
+  else if (/(高速优先|全程高速|尽量走高速|多走高速)/.test(raw)) preset.roadPref = 'highway';
+
+  // 出发地：优先匹配 “X出发”，否则匹配 “从X自驾/去/到”
+  let m = raw.match(/(?:从)?([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:出发|启程|动身)/);
+  if (!m) m = raw.match(/从([\u4e00-\u9fa5A-Za-z·]{2,12}?)(?:自驾|开车|走|去|到|前往)/);
+  if (m) preset.origin = cleanPlace(cutTail(m[1]));
+
+  // 目的地：匹配 “去/到/前往 + 城市”
+  m = raw.match(/(?:自驾|开车|出发)?(?:去|到|前往|目的地(?:是|为)?|终点(?:是|为)?)([\u4e00-\u9fa5A-Za-z·]{2,12})/);
+  if (m) preset.destination = cleanPlace(cutTail(m[1]));
+
+  // 途经城市：匹配 “途经/经过/顺路/中途 + 城市列表”
+  m = raw.match(/(?:途经|经过|顺路|沿途玩|沿途去|中途(?:玩|去|停)?)[:：]?([^，。；;,.!！?？]+)/);
+  if (m) {
+    const seg = cutTail(m[1]);
+    preset.waypoints = seg.split(/[、,，/和及与\s]+/).map(cleanPlace)
+      .filter(x => x && x !== preset.origin && x !== preset.destination).slice(0, 6);
+  }
+
+  // 旅居天数
+  m = raw.match(/旅居\s*(\d{1,3})\s*天/) || raw.match(/(?:停留|住|呆|待|玩)\s*(\d{1,3})\s*天/) || raw.match(/(\d{1,3})\s*天/);
+  if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 365) preset.stayDays = n; }
+
+  // 出发日期
+  const dm = raw.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
+  if (dm) {
+    const sd = dm[1] + '-' + dPad2(dm[2]) + '-' + dPad2(dm[3]);
+    if (!isNaN(new Date(sd + 'T00:00:00').getTime())) preset.startDate = sd;
+  } else if (/明天/.test(raw)) preset.startDate = dAddDays(dYmd(new Date()), 1);
+  else if (/后天/.test(raw)) preset.startDate = dAddDays(dYmd(new Date()), 2);
+  else if (/今天/.test(raw)) preset.startDate = dYmd(new Date());
+  else {
+    const rm = raw.match(/(\d{1,2})\s*天后/);
+    if (rm) preset.startDate = dAddDays(dYmd(new Date()), parseInt(rm[1], 10) || 0);
+  }
+  return preset;
+}
+function openDriveFromHome(text) {
+  openDriveForm(false, parseDriveSentence(text));
+}
+
 /* ============ 初始化 ============ */
 (function initDrive() {
-  const entry = document.getElementById('btnDriveEntry');
-  if (entry) entry.onclick = () => openDriveForm(false);
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el[ev] = fn; };
   on('btnDriveSubmit', 'onclick', submitDrive);
   on('d_return', 'onchange', syncReturnBox);
   on('d_origin', 'oninput', syncReturnBox);
   const re = document.getElementById('d_return_end');
   if (re) re.addEventListener('input', () => { re.dataset.touched = '1'; });
+  document.querySelectorAll('#exDrive .example-chip').forEach(c => {
+    c.onclick = () => {
+      const inp = document.getElementById('askInput');
+      if (!inp) return;
+      inp.value = c.dataset.t || '';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      const btn = document.getElementById('btnStart');
+      if (btn) btn.click();
+    };
+  });
   document.querySelectorAll('.drive-ex').forEach(c => {
     c.onclick = () => {
       const el = id => document.getElementById(id);

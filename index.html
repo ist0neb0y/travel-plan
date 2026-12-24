@@ -212,6 +212,70 @@
     color: var(--ink-2); font-size: 14.5px; line-height: 1.65;
     margin-bottom: 28px; letter-spacing: .02em;
   }
+  .mode-picker {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    align-items: stretch; margin-bottom: 14px; text-align: left;
+  }
+  .mode-card {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(14, 21, 36, .80); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    cursor: pointer; user-select: none;
+    transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .08s ease;
+  }
+  .mode-card:hover { border-color: var(--border-strong); background: rgba(18, 28, 48, .90); }
+  .mode-card:active { transform: scale(.995); }
+  .mode-card input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .mode-card::after {
+    content: ""; position: absolute; top: 10px; right: 10px;
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 1.5px solid var(--border-strong); background: rgba(7, 11, 20, .5);
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .mode-card.active {
+    border-color: var(--accent-border);
+    background: linear-gradient(135deg, rgba(100, 181, 255, .14), rgba(14, 21, 36, .76));
+    box-shadow: 0 0 0 1px rgba(100, 181, 255, .22), 0 8px 22px rgba(0, 0, 0, .32);
+  }
+  .mode-card[data-mode="drive"].active {
+    border-color: var(--gold-border);
+    background: linear-gradient(135deg, rgba(232, 178, 104, .13), rgba(14, 21, 36, .76));
+    box-shadow: 0 0 0 1px rgba(232, 178, 104, .20), 0 8px 22px rgba(0, 0, 0, .32);
+  }
+  .mode-card.active::after {
+    border-color: var(--accent);
+    background: radial-gradient(circle, var(--accent) 0 36%, rgba(7, 11, 20, .55) 42%);
+    box-shadow: 0 0 10px rgba(100, 181, 255, .45);
+  }
+  .mode-card[data-mode="drive"].active::after {
+    border-color: var(--gold);
+    background: radial-gradient(circle, var(--gold) 0 36%, rgba(7, 11, 20, .55) 42%);
+    box-shadow: 0 0 10px rgba(232, 178, 104, .42);
+  }
+  .mode-card:focus-within { outline: 2px solid rgba(100, 181, 255, .45); outline-offset: 2px; }
+  .mode-card-ico {
+    flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 17px;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+  }
+  .mode-card[data-mode="drive"].active .mode-card-ico { background: var(--gold-soft); border-color: var(--gold-border); }
+  .mode-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .mode-card-title { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; color: var(--ink-1); line-height: 1.3; }
+  .mode-card-tag { font-size: 10px; font-weight: 600; color: var(--ink-3); background: rgba(148, 184, 232, .08); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; line-height: 1.5; }
+  .mode-card-sub { display: block; font-size: 11px; color: var(--ink-3); line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mode-card-disabled { opacity: .58; cursor: not-allowed; }
+  .mode-card-disabled:hover { border-color: var(--border); background: rgba(14, 21, 36, .80); }
+  .mode-card-disabled:active { transform: none; }
+  .mode-card-disabled::after { display: none; }
+  .ask-drive-hint {
+    margin-top: 9px; font-size: 11.5px; color: var(--ink-3); line-height: 1.7;
+    padding: 8px 10px; border-radius: var(--radius-sm);
+    background: rgba(232, 178, 104, .05); border: 1px dashed rgba(232, 178, 104, .22);
+  }
+  .ask-drive-hint[hidden] { display: none; }
+  .adh-tag { color: var(--gold); font-weight: 600; }
+  .adh-sep { color: var(--ink-3); margin: 0 5px; opacity: .6; }
+  .examples[hidden] { display: none; }
   .ask-box {
     --mx: 50%; --my: 50%;
     position: relative;
@@ -1023,6 +1087,14 @@
     .hero-eyebrow { margin-bottom: 14px; font-size: 11.5px; }
     .hero h1 { font-size: 25px; line-height: 1.28; }
     .hero .sub { font-size: 13px; margin-bottom: 22px; }
+    .mode-picker { gap: 7px; margin-bottom: 12px; }
+    .mode-card { flex-direction: column; align-items: flex-start; gap: 0; padding: 9px; border-radius: 11px; }
+    .mode-card-ico { width: 26px; height: 26px; flex-basis: 26px; font-size: 14px; border-radius: 8px; margin-bottom: 6px; }
+    .mode-card-title { font-size: 12.5px; }
+    .mode-card-sub { font-size: 10px; margin-top: 2px; }
+    .mode-card-tag { font-size: 9px; padding: 0 4px; }
+    .mode-card::after { top: 8px; right: 8px; width: 12px; height: 12px; }
+    .ask-drive-hint { font-size: 11px; padding: 7px 9px; }
     .ask-box { padding: 16px; border-radius: 16px; }
     .ask-input textarea { font-size: 16px; height: 108px; }
     .ask-foot { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -1110,31 +1182,6 @@
   }
 
   /* ===== 自驾旅居（P0） ===== */
-  .drive-entry {
-    width: 100%; margin-top: 14px; text-align: left;
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px 18px;
-    background: linear-gradient(135deg, rgba(19, 34, 59, .88), rgba(13, 22, 40, .88));
-    border: 1px solid rgba(100, 181, 255, .34);
-    border-radius: 14px; cursor: pointer; color: var(--ink-1);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .35), 0 0 26px rgba(100, 181, 255, .08);
-    transition: border-color .18s ease, box-shadow .18s ease, transform .08s ease;
-    backdrop-filter: blur(14px);
-    font-family: inherit;
-  }
-  .drive-entry:hover { border-color: var(--accent); box-shadow: 0 12px 34px rgba(0, 0, 0, .42), 0 0 30px rgba(100, 181, 255, .16); }
-  .drive-entry:active { transform: scale(.995); }
-  .drive-entry-ico {
-    flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 21px;
-    background: var(--accent-soft); border: 1px solid var(--accent-border);
-  }
-  .drive-entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .drive-entry-title { font-size: 14.5px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .drive-entry-tag { font-size: 10.5px; font-weight: 600; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: 999px; padding: 2px 8px; }
-  .drive-entry-sub { display: block; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
-  .drive-entry-arrow { flex: 0 0 auto; color: var(--accent); font-size: 16px; }
-
   #screen-drive {
     align-items: center; overflow-y: auto; padding: 28px 20px 48px;
     background:
@@ -1265,9 +1312,6 @@
     .drive-card { padding: 16px; border-radius: 14px; }
     .drive-grid { grid-template-columns: 1fr; gap: 12px; }
     .drive-return-box { grid-template-columns: 1fr; padding: 12px; }
-    .drive-entry { padding: 12px 13px; gap: 10px; }
-    .drive-entry-sub { font-size: 11.5px; }
-    .drive-entry-ico { flex-basis: 38px; width: 38px; height: 38px; font-size: 19px; }
     .dsm-title { font-size: 14px; }
     .ds-head { gap: 5px; }
     .ds-meta { margin-left: 0; flex-basis: 100%; }
@@ -1389,15 +1433,48 @@
   <div class="hero">
     <h1>事无巨细，规划你的下一次旅行</h1>
     <div class="sub">一句话生成行程 · 自动适配老幼、天气与多段中转</div>
+    <div class="mode-picker" role="radiogroup" aria-label="出行方式">
+      <label class="mode-card active" data-mode="free">
+        <input type="radio" name="travelMode" value="free" checked>
+        <span class="mode-card-ico" aria-hidden="true">🧳</span>
+        <span class="mode-card-main">
+          <span class="mode-card-title">自由行</span>
+          <span class="mode-card-sub">飞机高铁 · 多城</span>
+        </span>
+      </label>
+      <label class="mode-card" data-mode="drive">
+        <input type="radio" name="travelMode" value="drive">
+        <span class="mode-card-ico" aria-hidden="true">🚗</span>
+        <span class="mode-card-main">
+          <span class="mode-card-title">自驾游</span>
+          <span class="mode-card-sub">分段路线 · 旅居</span>
+        </span>
+      </label>
+      <label class="mode-card mode-card-disabled" data-mode="ai" aria-disabled="true">
+        <input type="radio" name="travelMode" value="ai" disabled>
+        <span class="mode-card-ico" aria-hidden="true">✨</span>
+        <span class="mode-card-main">
+          <span class="mode-card-title">AI 推荐方式 <span class="mode-card-tag">后续上线</span></span>
+          <span class="mode-card-sub">按偏好推荐玩法</span>
+        </span>
+      </label>
+    </div>
     <div class="ask-box">
       <div class="ask-input">
         <textarea id="askInput" placeholder="一句话告诉我你的旅行想法…&#10;&#10;例如：“带爸妈去杭州看西湖，五一出发，4天”"></textarea>
       </div>
+      <div class="ask-drive-hint" id="driveBenefit" hidden><span class="adh-tag">全国任意路线 · 免费</span><span class="adh-sep">｜</span>高速 + 国道分段 · 沿途吃住玩 · 旅居地长停留 · 营地与水源提示 · 返程单独规划</div>
       <div class="ask-foot">
-        <div class="examples">
+        <div class="examples" id="exFree">
           <span class="example-chip" data-t="北京5日，2大1小，爱吃美食">北京5日亲子</span>
           <span class="example-chip" data-t="带爸妈去成都，国庆出发，4天，舒适游">带爸妈成都4天</span>
           <span class="example-chip" data-t="郑州出发去厦门和青岛，6天，经济一点">郑州→厦门青岛6天</span>
+        </div>
+        <div class="examples" id="exDrive" hidden>
+          <span class="example-chip" data-t="西安出发自驾去北海，旅居15天">西安→北海 15 天 · 自动推荐沿途城市</span>
+          <span class="example-chip" data-t="西安出发自驾去北海，途经重庆、桂林，旅居30天，含返程和露营">西安→北海 30 天 · 含返程与露营</span>
+          <span class="example-chip" data-t="北京出发自驾去大理，途经西安、成都，旅居21天，含返程">北京→大理 21 天 · 含返程</span>
+          <span class="example-chip" data-t="上海出发自驾去昆明，途经杭州、长沙、贵阳，旅居14天，含露营">上海→昆明 14 天 · 含露营</span>
         </div>
         <button class="btn-go" id="btnStart">
           <span>开始规划</span>
@@ -1405,14 +1482,6 @@
         </button>
       </div>
     </div>
-    <button type="button" class="drive-entry" id="btnDriveEntry">
-      <span class="drive-entry-ico" aria-hidden="true">🚗</span>
-      <span class="drive-entry-main">
-        <span class="drive-entry-title">自驾旅居规划 <span class="drive-entry-tag">全国任意路线 · 免费</span></span>
-        <span class="drive-entry-sub">高速 + 国道分段 · 沿途吃住玩 · 旅居地长停留 · 营地与水源提示 · 返程单独规划</span>
-      </span>
-      <span class="drive-entry-arrow" aria-hidden="true">→</span>
-    </button>
     <div class="quota-strip" id="quotaStrip">
       <span>今日剩余免费试用 <b id="quotaLeft">3</b> / <span id="quotaTotal">3</span> 次</span>
     </div>
@@ -4181,7 +4250,48 @@ async function geocodeAddress(address) {
   return null;
 }
 
+/* 首屏模式切换：自由行 / 自驾游 / AI 推荐（灰显待上线） */
+const HOME_MODE_META = {
+  free: { placeholder: "一句话告诉我你的旅行想法…\n\n例如：“带爸妈去杭州看西湖，五一出发，4天”" },
+  drive: { placeholder: "自驾去哪、旅居多久？下一屏可细调途经、返程与住宿…\n\n例如：“西安出发自驾去北海，旅居15天”" }
+};
+let homeMode = "free";
+const homeDrafts = { free: "", drive: "" };
+function applyHomeMode(mode) {
+  if (!HOME_MODE_META[mode]) return;
+  const inp = document.getElementById("askInput");
+  if (inp && homeDrafts[homeMode] != null) homeDrafts[homeMode] = inp.value;
+  homeMode = mode;
+  document.querySelectorAll('input[name="travelMode"]').forEach(r => {
+    if (!r.disabled) r.checked = r.value === mode;
+  });
+  document.querySelectorAll(".mode-card").forEach(card => {
+    card.classList.toggle("active", card.dataset.mode === mode);
+  });
+  if (inp) {
+    inp.placeholder = HOME_MODE_META[mode].placeholder;
+    inp.value = homeDrafts[mode] || "";
+  }
+  const exFree = document.getElementById("exFree");
+  const exDrive = document.getElementById("exDrive");
+  const benefit = document.getElementById("driveBenefit");
+  if (exFree) exFree.hidden = mode !== "free";
+  if (exDrive) exDrive.hidden = mode !== "drive";
+  if (benefit) benefit.hidden = mode !== "drive";
+}
+document.querySelectorAll('input[name="travelMode"]').forEach(r => {
+  r.addEventListener("change", () => { if (r.checked && !r.disabled) applyHomeMode(r.value); });
+});
+document.getElementById("askInput").addEventListener("input", e => {
+  homeDrafts[homeMode] = e.target.value;
+});
+applyHomeMode("free");
+
 document.getElementById("btnStart").onclick = async () => {
+  if (homeMode === "drive") {
+    if (typeof openDriveFromHome === "function") openDriveFromHome(document.getElementById("askInput").value);
+    return;
+  }
   if (remainingQuota() <= 0) { showQuotaModal(); return; }
   if (!checkCooldown()) return;
   const text = document.getElementById("askInput").value;
@@ -4213,7 +4323,7 @@ document.getElementById("btnStart").onclick = async () => {
   go("chat");
   renderChat();
 };
-document.querySelectorAll(".example-chip").forEach(c => c.onclick = () => {
+document.querySelectorAll("#exFree .example-chip").forEach(c => c.onclick = () => {
   document.getElementById("askInput").value = c.dataset.t;
   document.getElementById("btnStart").click();
 });
