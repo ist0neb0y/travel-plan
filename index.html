@@ -1212,6 +1212,7 @@
   .dsm-title { font-size: 15px; font-weight: 700; color: var(--ink-1); line-height: 1.45; }
   .dsm-title span { font-size: 11.5px; font-weight: 600; color: var(--accent-hover); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 2px 8px; margin-left: 6px; white-space: nowrap; }
   .dsm-meta { font-size: 12px; color: var(--ink-2); line-height: 1.6; margin-top: 6px; }
+  .dsm-stops { margin-top: 7px; font-size: 12px; color: var(--gold); line-height: 1.55; }
   .dsm-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
   .drive-warn { font-size: 12px; line-height: 1.65; color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 9px 12px; }
   .drive-section-title { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; color: var(--ink-3); margin-top: 4px; }
@@ -1460,6 +1461,7 @@
       </div>
       <div class="drive-hd-sub">按「分段路线 + 停留天数」规划去程，目的地可长停留旅居；返程单独规划；勾选车宿/露营会查询附近营地 POI。</div>
       <div class="drive-examples">
+        <span class="example-chip drive-ex" data-o="西安" data-d="北海" data-w="" data-s="15" data-r="0" data-c="0">西安→北海 15 天 · 自动推荐沿途城市</span>
         <span class="example-chip drive-ex" data-o="西安" data-d="北海" data-w="重庆、桂林" data-s="30" data-r="1" data-c="1">西安→北海 30 天 · 含返程与露营</span>
         <span class="example-chip drive-ex" data-o="北京" data-d="大理" data-w="西安、成都" data-s="21" data-r="1" data-c="0">北京→大理 21 天 · 含返程</span>
         <span class="example-chip drive-ex" data-o="上海" data-d="昆明" data-w="杭州、长沙、贵阳" data-s="14" data-r="0" data-c="1">上海→昆明 14 天 · 含露营</span>
@@ -1476,7 +1478,7 @@
         <div class="field full">
           <label for="d_waypoints">途经城市（可选，最多 6 个，用顿号或逗号分隔）</label>
           <input id="d_waypoints" type="text" maxlength="120" placeholder="例如：重庆、桂林" autocomplete="off">
-          <div class="field-hint">按填写顺序分段；不填则由 AI 直接规划沿途合理过夜点。</div>
+          <div class="field-hint">按填写顺序分段；不填则由 AI 推荐沿途值得停留的旅游城市，并自动规划分段路线。</div>
         </div>
         <div class="field">
           <label for="d_start">出发日期</label>

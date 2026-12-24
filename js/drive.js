@@ -302,6 +302,9 @@ function buildDriveCardsHtml(p) {
   h.push('<div class="dsm-title">' + dEsc(p.origin) + ' → ' + dEsc(p.destination) + ' <span>旅居 ' + p.stayDays + ' 天</span></div>');
   h.push('<div class="dsm-meta">' + dEsc(p.startDate) + ' 出发 · 去程+旅居共 ' + p.totalDays + ' 天 · ' + (p.totalKm ? '约 ' + p.totalKm.toLocaleString('zh-CN') + ' km' : '里程待定') + ' · ' + (p.stages ? p.stages.length : 0) + ' 段' +
     (rt ? ' · 返程' + (rt.distanceKm ? '约 ' + rt.distanceKm.toLocaleString('zh-CN') + ' km' : '里程待定') : '') + '</div>');
+  if (p.recommendedStops && p.recommendedStops.length) {
+    h.push('<div class="dsm-stops">🧭 顺路推荐停留：' + p.recommendedStops.map(dEsc).join(' · ') + '</div>');
+  }
   const tags = ['<span class="ds-road mixed">' + dEsc(prefLabel) + '</span>'];
   if (p.camping) tags.push('<span class="ds-road mixed">⛺ 含车宿/露营</span>');
   if (rt) tags.push('<span class="ds-road mixed">↩ 含单独返程</span>');
@@ -429,6 +432,7 @@ function driveToMarkdown(p) {
   lines.push('');
   lines.push('- 行程：' + p.startDate + ' 出发 · 去程+旅居共 ' + p.totalDays + ' 天 · ' + (p.totalKm ? '约 ' + p.totalKm + ' km' : '里程待定'));
   lines.push('- 旅居地停留：' + p.stayDays + ' 天（' + (ds.arriveDate || '') + ' → ' + (ds.leaveDate || '') + '）');
+  if (p.recommendedStops && p.recommendedStops.length) lines.push('- 顺路推荐停留：' + p.recommendedStops.join('、'));
   lines.push('');
   lines.push('## 去程分段');
   (p.stages || []).forEach(s => {
